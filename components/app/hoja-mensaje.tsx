@@ -1,15 +1,17 @@
 "use client";
 
-import { Image as ImageIcon, Minimize2, MessageCircle, Briefcase } from "lucide-react";
+import { AlignLeft, Briefcase, Image as ImageIcon, Link2, SendHorizontal } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FotoPropiedad, direccionPropiedad } from "@/components/app/filas";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/cn";
 import { ChipBoton } from "@/components/ui/chip";
 import { Hoja } from "@/components/ui/hoja";
 import type { PedidoMensaje, RespuestaMensaje, Tono } from "@/lib/ai/message/schema";
 import { redactarConPlantilla } from "@/lib/ai/message/plantilla";
 import { getDataSource, type MatchWithRefs } from "@/lib/data";
 import { ambientesCorto } from "@/lib/domain/labels";
+import { NOMBRE_PORTAL } from "@/lib/domain/propiedad";
 import { formatMonto } from "@/lib/format";
 import { linkWhatsApp } from "@/lib/format/telefono";
 import { tieneCaracteristica } from "@/lib/match/motor";
@@ -111,17 +113,23 @@ export function HojaMensaje({
 
   return (
     <Hoja abierta={abierta} onCerrar={onCerrar} titulo={`Mensaje para ${nombre}`} descripcion={`Lo armamos con lo que sabés de ${nombre}. Editalo si querés.`}>
-      <div className="flex items-center gap-3 rounded-md border border-linea p-2">
-        <FotoPropiedad propiedad={p} className="size-12 rounded-sm" sizes="48px" />
+      <div className="flex items-center gap-3 rounded-lg border border-linea p-2">
+        <FotoPropiedad propiedad={p} className="size-14 rounded-md" sizes="56px" />
         <div className="min-w-0">
           <p className="truncate text-[14px] leading-5 font-semibold text-tinta">{direccionPropiedad(p)}</p>
           <p className="text-pie text-texto-suave">
             {ambientesCorto(p.property_type, p.rooms)} · {formatMonto(p.price, p.currency)}
           </p>
+          {p.portal && p.portal !== "other" ? (
+            <p className="mt-0.5 flex items-center gap-1 text-pie text-texto-suave">
+              <Link2 size={14} strokeWidth={1.75} aria-hidden="true" />
+              {NOMBRE_PORTAL[p.portal]}
+            </p>
+          ) : null}
         </div>
       </div>
 
-      <label htmlFor="mensaje" className="mt-4 mb-1 block text-[14px] leading-5 font-semibold text-tinta">
+      <label htmlFor="mensaje" className="sr-only">
         Mensaje para {nombre}
       </label>
       <textarea
@@ -130,11 +138,14 @@ export function HojaMensaje({
         value={cargando && !texto ? "Redactando…" : texto}
         onChange={(e) => setTexto(e.target.value)}
         aria-busy={cargando}
-        className="block w-full resize-y rounded-md border border-linea-control bg-superficie px-4 py-3 text-cuerpo text-tinta"
+        className={cn(
+          "mt-3 block w-full resize-y rounded-lg border border-linea-control bg-superficie px-4 py-3 text-cuerpo transition-colors duration-150",
+          cargando ? "text-texto-suave" : "text-tinta",
+        )}
       />
 
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Ajustar el mensaje">
-        <ChipBoton activo={tono === "shorter"} icono={<Minimize2 size={16} strokeWidth={1.75} aria-hidden="true" />} onClick={() => cambiar(tono === "shorter" ? "normal" : "shorter", fotos)}>
+        <ChipBoton activo={tono === "shorter"} icono={<AlignLeft size={16} strokeWidth={1.75} aria-hidden="true" />} onClick={() => cambiar(tono === "shorter" ? "normal" : "shorter", fotos)}>
           Más corto
         </ChipBoton>
         <ChipBoton activo={tono === "formal"} icono={<Briefcase size={16} strokeWidth={1.75} aria-hidden="true" />} onClick={() => cambiar(tono === "formal" ? "normal" : "formal", fotos)}>
@@ -151,7 +162,7 @@ export function HojaMensaje({
       <Button
         ancho="completo"
         className="mt-5"
-        icono={<MessageCircle size={20} strokeWidth={1.75} aria-hidden="true" />}
+        icono={<SendHorizontal size={20} strokeWidth={1.75} aria-hidden="true" />}
         onClick={enviar}
         disabled={cargando || !texto.trim() || !m.buyer.phone}
       >

@@ -1,17 +1,18 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Check, ChevronDown, CircleAlert, Mic, Square, UserPlus } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, ChevronRight, CircleAlert, Mic, RotateCcw, Sparkles, Square, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore } from "react";
+import { FotoPropiedad, direccionPropiedad } from "@/components/app/filas";
 import { Pantalla } from "@/components/app/pantalla";
 import { Avatar } from "@/components/ui/avatar";
 import { Bajada, Eyebrow, Titulo } from "@/components/ui/bloque";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Campo } from "@/components/ui/campo";
-import { ChipBoton } from "@/components/ui/chip";
+import { Chip, ChipBoton } from "@/components/ui/chip";
 import { Hoja } from "@/components/ui/hoja";
 import type { NotaExtraida } from "@/lib/ai/extract/schema";
 import { guionMock } from "@/lib/ai/transcribe/guiones";
@@ -27,6 +28,7 @@ import {
 import { cn } from "@/lib/cn";
 import { getDataSource, type Buyer } from "@/lib/data";
 import { useAgent, useBuyers } from "@/lib/data/hooks";
+import { formatMonto, formatPorcentaje } from "@/lib/format";
 import { useSession } from "@/lib/session/provider";
 import { clientesConEseNombre, extraer, guardarNota, type Destino, type NotaGuardada } from "@/lib/notas/guardar";
 
@@ -170,7 +172,9 @@ export function NuevaNota({ modo: configurado }: { modo: ModoConfigurado }) {
             <ul className="mt-2 space-y-2">
               {frases.map((f) => (
                 <li key={f} className="flex items-start gap-2 text-cuerpo-s text-tinta">
-                  <Check size={18} strokeWidth={2} aria-hidden="true" className="mt-px shrink-0 text-exito" />
+                  <span className="-my-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-exito-tinte text-exito">
+                    <Check size={14} strokeWidth={2.25} aria-hidden="true" />
+                  </span>
                   {f}
                 </li>
               ))}
@@ -184,14 +188,17 @@ export function NuevaNota({ modo: configurado }: { modo: ModoConfigurado }) {
             <h2 className="text-[17px] leading-[22px] font-semibold text-tinta">
               {oportunidades.length === 1 ? "Ya hay una propiedad que le sirve" : `Ya hay ${oportunidades.length} propiedades que le sirven`}
             </h2>
-            <ul className="mt-1">
+            <ul className="mt-1 divide-y divide-linea">
               {oportunidades.map((m) => (
                 <li key={m.id}>
-                  <Link
-                    href={`/oportunidad/${m.id}`}
-                    className="flex min-h-11 items-center text-cuerpo-s font-semibold text-acento underline underline-offset-2"
-                  >
-                    {m.property.address} · {m.score}% de encaje
+                  <Link href={`/oportunidad/${m.id}`} className="-mx-2 flex items-center gap-3 rounded-md px-2 py-3 hover:bg-superficie-tinte">
+                    <FotoPropiedad propiedad={m.property} className="size-16 rounded-md" sizes="64px" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] leading-5 font-semibold text-tinta">{direccionPropiedad(m.property)}</span>
+                      <span className="block text-[13px] leading-[18px] text-texto">{formatMonto(m.property.price, m.property.currency)}</span>
+                      <Chip className="mt-1.5">{formatPorcentaje(m.score)} encaje</Chip>
+                    </span>
+                    <ChevronRight size={20} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-texto-suave" />
                   </Link>
                 </li>
               ))}
@@ -302,7 +309,7 @@ export function NuevaNota({ modo: configurado }: { modo: ModoConfigurado }) {
   return (
     <Pantalla
       accion={
-        <Button ancho="completo" disabled={!listoParaArmar} onClick={armarFicha}>
+        <Button ancho="completo" icono={<Sparkles size={20} strokeWidth={1.75} aria-hidden="true" />} disabled={!listoParaArmar} onClick={armarFicha}>
           Armar ficha
         </Button>
       }
@@ -316,30 +323,24 @@ export function NuevaNota({ modo: configurado }: { modo: ModoConfigurado }) {
           <ArrowLeft size={24} strokeWidth={1.75} aria-hidden="true" />
         </Link>
         <h1 className="flex-1 text-[17px] leading-[22px] font-semibold text-tinta">Nueva nota</h1>
+        <button
+          type="button"
+          onClick={() => setEligiendo(true)}
+          disabled={grabando}
+          className="mr-2 flex min-h-11 min-w-0 max-w-[60%] items-center gap-2 rounded-full border border-linea bg-superficie pr-3 pl-2 hover:bg-superficie-tinte disabled:opacity-60"
+          aria-label={`Cliente: ${cliente ? cliente.name : "cliente nuevo"}. Cambiar`}
+        >
+          {cliente ? (
+            <Avatar nombre={cliente.name} tamano="sm" />
+          ) : (
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-chip text-sobre-chip">
+              <UserPlus size={16} strokeWidth={2} aria-hidden="true" />
+            </span>
+          )}
+          <span className="truncate text-[13px] leading-4 font-semibold text-tinta">{cliente ? cliente.name : "Cliente nuevo"}</span>
+          <ChevronDown size={16} strokeWidth={2} aria-hidden="true" className="shrink-0 text-texto-suave" />
+        </button>
       </header>
-
-      <button
-        type="button"
-        onClick={() => setEligiendo(true)}
-        disabled={grabando}
-        className="mt-3 flex min-h-12 w-full items-center gap-3 rounded-lg border border-linea bg-superficie px-3 text-left hover:bg-superficie-tinte disabled:opacity-60"
-        aria-label={`Cliente: ${cliente ? cliente.name : "cliente nuevo"}. Cambiar`}
-      >
-        {cliente ? (
-          <Avatar nombre={cliente.name} tamano="sm" />
-        ) : (
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-chip text-sobre-chip">
-            <UserPlus size={16} strokeWidth={2} aria-hidden="true" />
-          </span>
-        )}
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] leading-5 font-semibold text-tinta">
-            {cliente ? cliente.name : "Cliente nuevo"}
-          </span>
-          {!cliente ? <span className="block text-pie text-texto-suave">Saco el nombre del audio</span> : null}
-        </span>
-        <ChevronDown size={20} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-texto-suave" />
-      </button>
 
       <div className="mt-3 flex gap-2" role="group" aria-label="Cómo cargar la nota">
         <ChipBoton activo={forma === "grabar"} onClick={() => setForma("grabar")}>
@@ -359,9 +360,14 @@ export function NuevaNota({ modo: configurado }: { modo: ModoConfigurado }) {
       {forma === "grabar" ? (
         <>
           <div className="mt-6">
-            <p className="flex items-center gap-2 text-eyebrow text-acento">
+            <p
+              className={cn(
+                "flex items-center gap-2 text-eyebrow",
+                grabadora.estado === "grabando" ? "text-error" : grabadora.estado === "listo" ? "text-exito" : "text-acento",
+              )}
+            >
               {grabadora.estado === "grabando" ? (
-                <span className="size-2 rounded-full bg-error" aria-hidden="true" />
+                <span className="size-2 rounded-full bg-error motion-safe:animate-pulse" aria-hidden="true" />
               ) : grabadora.estado === "listo" ? (
                 <span className="size-2 rounded-full bg-exito" aria-hidden="true" />
               ) : null}
@@ -390,29 +396,51 @@ export function NuevaNota({ modo: configurado }: { modo: ModoConfigurado }) {
             </Card>
           ) : (
             <>
-          <Onda niveles={grabadora.niveles} activa={grabadora.estado === "grabando"} />
+          {grabadora.estado === "listo" ? null : <Onda niveles={grabadora.niveles} activa={grabadora.estado === "grabando"} />}
 
-          <div className="flex flex-col items-center">
-            <button
-              type="button"
-              onClick={() => (grabadora.estado === "grabando" ? void grabadora.parar() : void grabadora.empezar())}
-              disabled={grabadora.estado === "pidiendo" || grabadora.estado === "transcribiendo"}
-              aria-label={grabadora.estado === "grabando" ? "Terminar la grabación" : grabadora.estado === "listo" ? "Grabar de nuevo" : "Empezar a grabar"}
-              className={cn(
-                "flex size-[72px] items-center justify-center rounded-full text-sobre-acento transition-colors duration-150 disabled:opacity-60",
-                grabadora.estado === "grabando" ? "bg-error text-white" : "bg-acento hover:bg-acento-presionado",
-              )}
-            >
-              {grabadora.estado === "grabando" ? (
-                <Square size={26} strokeWidth={2} fill="currentColor" aria-hidden="true" />
-              ) : (
-                <Mic size={30} strokeWidth={1.75} aria-hidden="true" />
-              )}
-            </button>
-            <p className="mt-2 text-cuerpo-s text-texto-suave" aria-live="off">
-              <span className="font-semibold text-tinta tabular-nums">{formatDuracion(grabadora.segundos)}</span> /{" "}
-              {formatDuracion(LIMITE_SEGUNDOS)}
+          <div className={cn("flex flex-col items-center", grabadora.estado === "listo" && "mt-6")}>
+            {grabadora.estado === "listo" ? (
+              <span className="flex size-[88px] items-center justify-center rounded-full bg-exito text-superficie animate-aviso" aria-hidden="true">
+                <Check size={40} strokeWidth={2} />
+              </span>
+            ) : (
+              <span className="relative flex size-[88px] items-center justify-center">
+                {/* El halo crece con la voz: se ve que está escuchando. */}
+                {grabadora.estado === "grabando" ? (
+                  <span
+                    className="absolute inset-0 rounded-full bg-error/20 transition-transform duration-100 motion-reduce:transition-none"
+                    style={{ transform: `scale(${(1.08 + Math.max(...grabadora.niveles) * 0.3).toFixed(2)})` }}
+                    aria-hidden="true"
+                  />
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => (grabadora.estado === "grabando" ? void grabadora.parar() : void grabadora.empezar())}
+                  disabled={grabadora.estado === "pidiendo" || grabadora.estado === "transcribiendo"}
+                  aria-label={grabadora.estado === "grabando" ? "Terminar la grabación" : "Empezar a grabar"}
+                  className={cn(
+                    "relative flex size-[88px] items-center justify-center rounded-full transition-colors duration-150 disabled:opacity-60",
+                    grabadora.estado === "grabando" ? "bg-error text-superficie" : "bg-acento text-sobre-acento hover:bg-acento-presionado",
+                  )}
+                >
+                  {grabadora.estado === "grabando" ? (
+                    <Square size={28} strokeWidth={2} fill="currentColor" aria-hidden="true" />
+                  ) : (
+                    <Mic size={36} strokeWidth={1.75} aria-hidden="true" />
+                  )}
+                </button>
+              </span>
+            )}
+            <p className={cn("text-cuerpo-s text-texto-suave", grabadora.estado === "grabando" ? "mt-5" : "mt-3")} aria-live="off">
+              <span className="font-semibold text-tinta tabular-nums">{formatDuracion(grabadora.segundos)}</span>
+              {grabadora.estado === "listo" ? null : <> / {formatDuracion(LIMITE_SEGUNDOS)}</>}
             </p>
+            {grabadora.estado === "grabando" ? <p className="mt-1 text-pie text-texto-suave">Tocá el cuadrado para terminar.</p> : null}
+            {grabadora.estado === "listo" ? (
+              <Button tamano="sm" variante="terciario" icono={<RotateCcw size={18} strokeWidth={1.75} aria-hidden="true" />} onClick={() => void grabadora.empezar()}>
+                Grabar de nuevo
+              </Button>
+            ) : null}
             {grabadora.estado === "inactivo" || grabadora.estado === "error" ? (
               usarEjemplo ? (
                 <p className="mt-1 text-center text-pie text-texto-suave">
@@ -435,10 +463,10 @@ export function NuevaNota({ modo: configurado }: { modo: ModoConfigurado }) {
             ) : null}
           </div>
 
-          <Card className="mt-5">
+          <Card className={grabadora.estado === "listo" ? "mt-2" : "mt-5"}>
             <p
               className={cn(
-                "flex items-center gap-1.5 text-[13px] leading-[18px] font-semibold",
+                "flex items-center gap-1.5 text-eyebrow",
                 grabadora.estado === "listo" ? "text-exito" : "text-acento",
               )}
               aria-live="polite"
@@ -460,7 +488,7 @@ export function NuevaNota({ modo: configurado }: { modo: ModoConfigurado }) {
                   value={grabadora.texto}
                   onChange={(e) => grabadora.setTexto(e.target.value)}
                   rows={6}
-                  className="mt-2 block w-full resize-y rounded-md border border-linea-control bg-superficie px-3 py-2 text-cuerpo text-tinta"
+                  className="mt-2 block w-full resize-y [field-sizing:content] rounded-md border border-linea-control bg-superficie px-3 py-2 text-cuerpo text-tinta"
                 />
                 <p className="mt-1 text-pie text-texto-suave">Si algo se entendió mal, corregilo antes de armar la ficha.</p>
               </>
@@ -561,7 +589,7 @@ export function NuevaNota({ modo: configurado }: { modo: ModoConfigurado }) {
 /** La onda del prototipo: barras más fuertes al centro, que suben con la voz. */
 function Onda({ niveles, activa }: { niveles: number[]; activa: boolean }) {
   return (
-    <div className="my-6 flex h-16 items-center justify-center gap-[3px]" aria-hidden="true">
+    <div className="my-4 flex h-16 items-center justify-center gap-[3px]" aria-hidden="true">
       {niveles.map((n, i) => {
         const distancia = Math.abs(i - (BARRAS - 1) / 2) / (BARRAS / 2);
         return (

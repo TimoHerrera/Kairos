@@ -43,9 +43,10 @@ export function Hoja({
     >
       {abierta ? (
         <div className="flex max-h-[88dvh] flex-col">
-          <div className="flex items-start gap-3 px-4 pt-4">
+          <span className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-chip" aria-hidden="true" />
+          <div className="flex items-start gap-3 px-4 pt-3">
             <div className="min-w-0 flex-1">
-              <h2 id={idTitulo} className="text-[17px] leading-[22px] font-semibold text-tinta">
+              <h2 id={idTitulo} className="text-titulo-s text-tinta">
                 {titulo}
               </h2>
               {descripcion ? <p className="mt-0.5 text-cuerpo-s text-texto-suave">{descripcion}</p> : null}
