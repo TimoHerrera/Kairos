@@ -1,5 +1,5 @@
-import Image from "next/image";
 import type { ReactNode } from "react";
+import { FotoSegura } from "@/components/app/foto-segura";
 import { IlustracionPropiedad } from "@/components/app/ilustracion-propiedad";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/cn";
@@ -48,7 +48,7 @@ export function FotoPropiedad({
   return (
     <div className={cn("relative shrink-0 overflow-hidden bg-superficie-tinte", className)}>
       {foto ? (
-        <Image src={foto} alt={`Foto de ${propiedad.address}`} fill sizes={sizes} className="object-cover" unoptimized />
+        <FotoSegura src={foto} alt={`Foto de ${propiedad.address}`} sizes={sizes} respaldo={<IlustracionPropiedad propiedad={propiedad} />} />
       ) : (
         <IlustracionPropiedad propiedad={propiedad} />
       )}

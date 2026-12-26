@@ -309,7 +309,7 @@ export default function DevUi() {
       <Seccion titulo="Punto lima y cifras">
         <div className="flex max-w-[390px] items-center gap-3 rounded-lg bg-noche p-4 text-[#b8b1df]">
           <PuntoLima />
-          <span className="text-cuerpo-s">Buscando propiedades para Martina…</span>
+          <span className="text-cuerpo-s">Te aviso cuando aparezca una propiedad para Martina.</span>
         </div>
         <p className="mt-4 text-cuerpo text-texto">
           <span className="text-titulo-s text-tinta">{formatMonto(172000, "USD")}</span> · Expensas{" "}

@@ -6,6 +6,7 @@ import { FINANCIACION, OPERACION, TIPO_PROPIEDAD, etiquetaCaracteristica } from 
 import { resumenDeFicha, zonaPrincipal } from "@/lib/domain/resumen";
 import { formatMonto } from "@/lib/format";
 import { leerContacto, ocultarContacto } from "@/lib/format/contacto";
+import { nombrePropio } from "@/lib/format/nombre";
 import { recalcularYAvisar } from "@/lib/push/avisar";
 
 const plano = (t: string) =>
@@ -91,7 +92,7 @@ export async function guardarNota({
   let cliente: Buyer | null =
     destino.tipo === "existente"
       ? await ds.buyers.get(destino.buyerId)
-      : await ds.buyers.create({ name: destino.nombre });
+      : await ds.buyers.create({ name: nombrePropio(destino.nombre) });
   if (!cliente) throw new Error("No encontramos ese cliente.");
 
   const ficha = await ds.buyers.getCriteria(cliente.id);
