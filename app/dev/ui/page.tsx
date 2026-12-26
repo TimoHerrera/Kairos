@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardNumero, CardTexto, CardTitulo } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { ThemeSwitch } from "@/components/ui/theme-switch";
+import { IlustracionPropiedad } from "@/components/app/ilustracion-propiedad";
 import { TabBarBase } from "@/components/app/tab-bar";
 import { Vacio } from "@/components/app/pantalla";
 import { MuestraCampos } from "./muestra-campos";
@@ -264,6 +265,16 @@ export default function DevUi() {
 
       <Seccion titulo="Campos">
         <MuestraCampos />
+      </Seccion>
+
+      <Seccion titulo="Propiedad sin foto">
+        <div className="grid max-w-[390px] grid-cols-3 gap-3">
+          {(["apartment", "house", "ph"] as const).map((tipo) => (
+            <div key={tipo} className="h-24 overflow-hidden rounded-md bg-superficie-tinte">
+              <IlustracionPropiedad propiedad={{ address: `Ejemplo ${tipo}`, property_type: tipo }} />
+            </div>
+          ))}
+        </div>
       </Seccion>
 
       <Seccion titulo="Tab bar">

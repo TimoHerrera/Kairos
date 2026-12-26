@@ -34,7 +34,8 @@ async function entrarALaDemo(page: Page) {
 test("de la propiedad nueva al mensaje enviado", async ({ page }) => {
   await interceptarWhatsApp(page);
   await entrarALaDemo(page);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("oportunidades");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Lucía");
+  await expect(page.getByText(/2 oportunidades nuevas/)).toBeVisible();
 
   // Perfil → Demo → Simular propiedad nueva: entra Fitz Roy 1800 y le sirve a Martina.
   await page.getByRole("link", { name: "Perfil", exact: true }).filter({ visible: true }).click();

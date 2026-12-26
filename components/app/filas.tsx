@@ -1,6 +1,6 @@
-import { Building2 } from "lucide-react";
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { IlustracionPropiedad } from "@/components/app/ilustracion-propiedad";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/cn";
 import type { Property } from "@/lib/data";
@@ -34,13 +34,13 @@ export function FilaCliente({
   );
 }
 
-/** Foto de la propiedad. Si no hay, un placeholder neutro con ícono. */
+/** Foto de la propiedad. Si no hay, una ilustración según el tipo. */
 export function FotoPropiedad({
   propiedad,
   className,
   sizes = "96px",
 }: {
-  propiedad: Pick<Property, "photos" | "address">;
+  propiedad: Pick<Property, "photos" | "address" | "property_type">;
   className?: string;
   sizes?: string;
 }) {
@@ -50,9 +50,7 @@ export function FotoPropiedad({
       {foto ? (
         <Image src={foto} alt={`Foto de ${propiedad.address}`} fill sizes={sizes} className="object-cover" unoptimized />
       ) : (
-        <div className="flex h-full w-full items-center justify-center text-texto-suave">
-          <Building2 size={24} strokeWidth={1.75} aria-label="Sin foto" />
-        </div>
+        <IlustracionPropiedad propiedad={propiedad} />
       )}
     </div>
   );

@@ -1,15 +1,16 @@
 "use client";
 
-import { ArrowLeft, BedDouble, Building2, Check, ExternalLink, Fence, Layers, Ruler, TriangleAlert, X } from "lucide-react";
+import { ArrowLeft, Check, ExternalLink, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
 import { use, type ReactNode } from "react";
+import { BarraSpecs } from "@/components/app/barra-specs";
 import { FotoPropiedad, direccionPropiedad } from "@/components/app/filas";
 import { Cargando, Pantalla, Vacio } from "@/components/app/pantalla";
 import { Avatar } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { useProperty, usePropertyMatches } from "@/lib/data/hooks";
-import { OPERACION, TIPO_PROPIEDAD, ambientesCorto, etiquetaCaracteristica, pisoTexto } from "@/lib/domain/labels";
+import { OPERACION, TIPO_PROPIEDAD, etiquetaCaracteristica } from "@/lib/domain/labels";
 import { NOMBRE_PORTAL } from "@/lib/domain/propiedad";
 import { formatMonto, formatNumero, formatPorcentaje } from "@/lib/format";
 import { diasDesde, haceCuanto } from "@/lib/format/tiempo";
@@ -41,7 +42,6 @@ export function DetallePropiedad({ params }: { params: Promise<{ id: string }> }
   }
 
   const nueva = diasDesde(p.published_at) < 2;
-  const piso = pisoTexto(p.floor);
 
   return (
     <Pantalla>
@@ -51,32 +51,23 @@ export function DetallePropiedad({ params }: { params: Promise<{ id: string }> }
         <p className="flex-1 text-[17px] leading-[22px] font-semibold text-tinta">Propiedad</p>
       </header>
 
-      <FotoPropiedad propiedad={p} className="mt-2 h-52 w-full rounded-lg" sizes="(max-width: 430px) 100vw, 430px" />
-
-      <div className="mt-4 flex flex-wrap gap-2">
-        {nueva ? <Chip variante="oportunidad">Nueva · {haceCuanto(p.published_at)}</Chip> : null}
-        <Chip variante="descarte">{p.portal ? NOMBRE_PORTAL[p.portal] : ORIGEN[p.source]}</Chip>
-        {p.operation === "rent" ? <Chip variante="descarte">{OPERACION.rent}</Chip> : null}
+      <div className="relative mt-2">
+        <FotoPropiedad propiedad={p} className="h-52 w-full rounded-lg" sizes="(max-width: 430px) 100vw, 430px" />
+        <div className="absolute inset-x-3 top-3 flex items-start gap-2">
+          {nueva ? <Chip variante="oportunidad">Nueva · {haceCuanto(p.published_at)}</Chip> : null}
+          {p.operation === "rent" ? <Chip className="bg-superficie text-tinta">{OPERACION.rent}</Chip> : null}
+          <Chip className="ml-auto bg-superficie text-tinta">{p.portal ? NOMBRE_PORTAL[p.portal] : ORIGEN[p.source]}</Chip>
+        </div>
       </div>
 
-      <p className="mt-3 text-titulo-s text-tinta">{direccionPropiedad(p)}</p>
+      <p className="mt-4 text-titulo-s text-tinta">{direccionPropiedad(p)}</p>
       <p className="mt-1 text-titulo-m text-tinta">{formatMonto(p.price, p.currency)}</p>
       {p.expenses ? <p className="text-cuerpo-s text-texto-suave">Expensas {formatMonto(p.expenses, "ARS")}</p> : null}
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Spec icono={<Building2 size={16} strokeWidth={1.75} aria-hidden="true" />}>{ambientesCorto(p.property_type, p.rooms)}</Spec>
-        {p.bedrooms ? <Spec icono={<BedDouble size={16} strokeWidth={1.75} aria-hidden="true" />}>{p.bedrooms} dorm.</Spec> : null}
-        {p.covered_m2 ? (
-          <Spec icono={<Ruler size={16} strokeWidth={1.75} aria-hidden="true" />}>
-            {formatNumero(p.covered_m2)} m²{p.total_m2 && p.total_m2 !== p.covered_m2 ? ` (${formatNumero(p.total_m2)} tot.)` : ""}
-          </Spec>
-        ) : null}
-        {piso ? <Spec icono={<Layers size={16} strokeWidth={1.75} aria-hidden="true" />}>{piso}</Spec> : null}
-        {p.balcony ? <Spec icono={<Fence size={16} strokeWidth={1.75} aria-hidden="true" />}>Balcón</Spec> : null}
-      </div>
+      <BarraSpecs propiedad={p} />
 
       {/* Le sirve a */}
-      <Card className="mt-5">
+      <Card className="mt-3">
         <h2 className="text-[17px] leading-[22px] font-semibold text-tinta">Le sirve a</h2>
         {oportunidades.data?.length ? (
           <ul className="divide-y divide-linea">
@@ -113,6 +104,8 @@ export function DetallePropiedad({ params }: { params: Promise<{ id: string }> }
         <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 text-cuerpo-s">
           <Dato etiqueta="Tipo">{TIPO_PROPIEDAD[p.property_type]}</Dato>
           <Dato etiqueta="Operación">{OPERACION[p.operation]}</Dato>
+          {p.bedrooms ? <Dato etiqueta="Dormitorios">{formatNumero(p.bedrooms)}</Dato> : null}
+          {p.total_m2 && p.total_m2 !== p.covered_m2 ? <Dato etiqueta="Superficie total">{formatNumero(p.total_m2)} m²</Dato> : null}
           {p.orientation ? <Dato etiqueta="Orientación">{p.orientation}</Dato> : null}
           <Dato etiqueta="Apto crédito">
             {p.credit_eligible === "yes" ? (
@@ -168,15 +161,6 @@ function Volver() {
     >
       <ArrowLeft size={24} strokeWidth={1.75} aria-hidden="true" />
     </Link>
-  );
-}
-
-function Spec({ icono, children }: { icono: ReactNode; children: ReactNode }) {
-  return (
-    <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-linea bg-superficie px-3 text-[13px] leading-4 font-semibold text-tinta">
-      <span className="text-acento">{icono}</span>
-      {children}
-    </span>
   );
 }
 
