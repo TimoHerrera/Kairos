@@ -46,7 +46,7 @@ export function ThemeSwitch({ className }: { className?: string }) {
             aria-checked={activo}
             onClick={() => elegir(valor)}
             className={cn(
-              "inline-flex min-h-11 items-center gap-2 rounded-sm px-3 text-[14px] leading-5 font-semibold transition-colors duration-150",
+              "inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-sm px-3 text-[14px] leading-5 font-semibold transition-colors duration-150",
               activo ? "bg-superficie-tinte text-acento" : "text-texto hover:bg-superficie-tinte",
             )}
           >
