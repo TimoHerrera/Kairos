@@ -120,7 +120,7 @@ export function NuevaNota({ modo: configurado }: { modo: ModoConfigurado }) {
     if (!nombre) return setPaso({ tipo: "pedir-nombre", nota, motivo: "sin-nombre" });
     const candidatos = clientesConEseNombre(nombre, lista);
     if (candidatos.length) return setPaso({ tipo: "confirmar", nota, candidatos });
-    return guardar({ tipo: "nuevo", nombre, telefono: nota.cliente.telefono }, nota);
+    return guardar({ tipo: "nuevo", nombre }, nota);
   }
 
   function otraNota() {
@@ -236,7 +236,7 @@ export function NuevaNota({ modo: configurado }: { modo: ModoConfigurado }) {
           <Button
             variante="secundario"
             ancho="completo"
-            onClick={() => guardar({ tipo: "nuevo", nombre: nombreNota, telefono: paso.nota.cliente.telefono }, paso.nota)}
+            onClick={() => guardar({ tipo: "nuevo", nombre: nombreNota }, paso.nota)}
           >
             No, es otra persona
           </Button>
@@ -250,7 +250,7 @@ export function NuevaNota({ modo: configurado }: { modo: ModoConfigurado }) {
       <PedirNombre
         sinExtraccion={paso.motivo === "sin-extraccion"}
         transcripcion={transcripcion}
-        onGuardar={(nombre) => guardar({ tipo: "nuevo", nombre, telefono: paso.nota?.cliente.telefono ?? null }, paso.nota)}
+        onGuardar={(nombre) => guardar({ tipo: "nuevo", nombre }, paso.nota)}
         onVolver={() => setPaso({ tipo: "capturar" })}
       />
     );
@@ -533,7 +533,7 @@ export function NuevaNota({ modo: configurado }: { modo: ModoConfigurado }) {
         {forma === "grabar"
           ? `El audio se pasa a texto con un servicio de IA${borraAudio ? " y se borra después de transcribirlo" : ""}. `
           : ""}
-        Para ordenar la ficha mando solo el texto de la nota, nunca el teléfono ni el email del cliente.
+        Para ordenar la ficha mando solo el texto de la nota; si dictás un teléfono o un email, los saco antes.
       </p>
 
       <Hoja abierta={eligiendo} onCerrar={() => setEligiendo(false)} titulo="¿De quién me contás?">

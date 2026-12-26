@@ -48,7 +48,11 @@ export default function Privacidad() {
           Para pasar un audio a texto, el audio se procesa con un servicio de transcripción (el de tu navegador, o el de OpenAI si la cuenta lo usa). Para ordenar la ficha y redactar
           mensajes, el texto se procesa con Claude, de Anthropic.
         </p>
-        <p>Les mandamos lo mínimo: el texto de la nota y un resumen de lo que busca el cliente, o el nombre de pila y los datos de la propiedad. Nunca su teléfono ni su email.</p>
+        <p>
+          A Claude le mandamos lo mínimo: el texto de la nota y un resumen de lo que busca el cliente, o el nombre de pila y los datos de la propiedad. Si dictás un teléfono o un email, la app los
+          detecta y los saca del texto antes de mandarlo.
+        </p>
+        <p>El servicio de transcripción escucha el audio completo. Si no querés que pase por ahí un dato de contacto, cargalo a mano en la ficha.</p>
         <p>Por defecto, el audio se borra después de transcribirlo. Lo podés cambiar en Perfil → Privacidad.</p>
       </Seccion>
 

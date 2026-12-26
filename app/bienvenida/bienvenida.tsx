@@ -82,7 +82,7 @@ function Privacidad({ acepta, setAcepta }: { acepta: boolean; setAcepta: (v: boo
           Cada cuenta ve únicamente sus clientes. No vendemos ni compartimos datos.
         </Punto>
         <Punto icono={<Mic size={20} strokeWidth={1.75} aria-hidden="true" />} titulo="El audio se procesa con IA">
-          Para pasarlo a texto y ordenar la ficha. Mando lo mínimo, nunca teléfonos ni emails, y por defecto el audio se borra después.
+          Un servicio lo pasa a texto y por defecto el audio se borra después. Para ordenar la ficha mando solo el texto, sin los teléfonos ni emails que dictes.
         </Punto>
         <Punto icono={<Download size={20} strokeWidth={1.75} aria-hidden="true" />} titulo="Los llevás o los borrás">
           Desde Perfil descargás todo o borrás tu cuenta cuando quieras.

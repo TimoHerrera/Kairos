@@ -1,11 +1,12 @@
 import { buscarPropiedad, combinarNota } from "@/lib/ai/extract/combinar";
 import type { NotaExtraida, PedidoExtraccion, RespuestaExtraccion } from "@/lib/ai/extract/schema";
 import { getDataSource, type Buyer, type BuyerCriteria, type MatchWithRefs } from "@/lib/data";
+import { DataError, isValidEmail } from "@/lib/data/source";
 import { FINANCIACION, OPERACION, TIPO_PROPIEDAD, etiquetaCaracteristica } from "@/lib/domain/labels";
 import { resumenDeFicha, zonaPrincipal } from "@/lib/domain/resumen";
 import { formatMonto } from "@/lib/format";
+import { leerContacto, ocultarContacto } from "@/lib/format/contacto";
 import { recalcularYAvisar } from "@/lib/push/avisar";
-import { normalizarTelefono } from "@/lib/format/telefono";
 
 const plano = (t: string) =>
   t
@@ -32,15 +33,20 @@ export function fichaParaIA(f: BuyerCriteria | null): PedidoExtraccion["fichaAct
   };
 }
 
-/** Pide al servidor que ordene la nota. Nunca tira: un error vuelve como { ok: false }. */
+/**
+ * Pide al servidor que ordene la nota. Nunca tira: un error vuelve como { ok: false }.
+ * Los teléfonos y emails se sacan acá, antes de salir del navegador: la ficha los toma de la nota original.
+ */
 export async function extraer(transcripcion: string, ficha: BuyerCriteria | null): Promise<RespuestaExtraccion> {
   try {
     const r = await fetch("/api/ai/extract", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ transcripcion, fichaActual: fichaParaIA(ficha) } satisfies PedidoExtraccion),
+      body: JSON.stringify({ transcripcion: ocultarContacto(transcripcion), fichaActual: fichaParaIA(ficha) } satisfies PedidoExtraccion),
     });
-    return (await r.json()) as RespuestaExtraccion;
+    const respuesta = (await r.json()) as RespuestaExtraccion;
+    if (respuesta.ok) respuesta.nota.cliente.telefono = leerContacto(transcripcion).telefono;
+    return respuesta;
   } catch {
     return { ok: false, error: "No pudimos conectarnos para ordenar la nota." };
   }
@@ -58,7 +64,7 @@ export function clientesConEseNombre(nombre: string, clientes: Buyer[]): Buyer[]
   return clientes.filter((c) => plano(c.name).split(" ")[0] === n);
 }
 
-export type Destino = { tipo: "existente"; buyerId: string } | { tipo: "nuevo"; nombre: string; telefono: string | null };
+export type Destino = { tipo: "existente"; buyerId: string } | { tipo: "nuevo"; nombre: string };
 
 export type NotaGuardada = { cliente: Buyer; nuevo: boolean; frases: string[]; oportunidades: MatchWithRefs[] };
 
@@ -85,10 +91,7 @@ export async function guardarNota({
   let cliente: Buyer | null =
     destino.tipo === "existente"
       ? await ds.buyers.get(destino.buyerId)
-      : await ds.buyers.create({
-          name: destino.nombre,
-          phone: destino.telefono ? normalizarTelefono(destino.telefono) : null,
-        });
+      : await ds.buyers.create({ name: destino.nombre });
   if (!cliente) throw new Error("No encontramos ese cliente.");
 
   const ficha = await ds.buyers.getCriteria(cliente.id);
@@ -114,11 +117,21 @@ export async function guardarNota({
     }
   }
 
-  // Si dictó el teléfono y no lo teníamos, se guarda.
-  const telefono = nota?.cliente.telefono ? normalizarTelefono(nota.cliente.telefono) : null;
-  if (!nuevo && telefono && !cliente.phone) {
-    cliente = await ds.buyers.update(cliente.id, { phone: telefono });
+  // Si dictó el teléfono o el email y no los teníamos, se guardan. Salen de la nota, no de la IA.
+  const contacto = leerContacto(transcripcion);
+  if (contacto.telefono && !cliente.phone) {
+    cliente = await ds.buyers.update(cliente.id, { phone: contacto.telefono });
     frases.push("Guardé su WhatsApp");
+  }
+  if (contacto.email && isValidEmail(contacto.email) && !cliente.email) {
+    try {
+      cliente = await ds.buyers.update(cliente.id, { email: contacto.email });
+      frases.push("Guardé su email");
+    } catch (e) {
+      // Un email que ya usa otro cliente no puede hacer perder la nota.
+      if (!(e instanceof DataError && e.code === "duplicate_email")) throw e;
+      frases.push("No guardé el email: ya lo tiene otro cliente");
+    }
   }
 
   const guardada = await ds.buyers.addNote(cliente.id, {

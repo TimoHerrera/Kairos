@@ -1,5 +1,6 @@
 import "server-only";
 import { proveedorIA } from "@/lib/ai/extract";
+import { ocultarContacto } from "@/lib/format/contacto";
 import { leerAvisoConReglas } from "./reglas";
 import { AvisoExtraido, type PedidoAviso, type RespuestaAviso } from "./schema";
 
@@ -23,7 +24,7 @@ export async function leerAviso(pedido: PedidoAviso): Promise<RespuestaAviso> {
   if (proveedorIA() === "anthropic") {
     const { pedirJson } = await import("@/lib/ai/claude");
     const mensaje = `<aviso>
-${pedido.texto}
+${ocultarContacto(pedido.texto)}
 </aviso>${pedido.url ? `
 
 Link del aviso (no lo abras): ${pedido.url}` : ""}`;

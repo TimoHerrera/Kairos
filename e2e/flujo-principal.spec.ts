@@ -88,6 +88,24 @@ test("una nota de voz actualiza la ficha y dice qué cambió", async ({ page }) 
   await expect(page.getByText("Le importa: cochera")).toBeVisible();
 });
 
+test("el teléfono y el email dictados van a la ficha, no a la IA", async ({ page }) => {
+  await entrarALaDemo(page);
+  await page.goto("/nota");
+  await page.getByRole("button", { name: "Escribir", exact: true }).click();
+  await page.getByLabel("Tu nota").fill("Vi a Rosa Pérez. Busca 2 ambientes en Belgrano, hasta 150 mil dólares. Su celular es 11 5555 0177 y su mail rosa arroba example punto com.");
+  const pedido = page.waitForRequest("**/api/ai/extract");
+  await page.getByRole("button", { name: "Armar ficha" }).click();
+  const enviado = (await pedido).postData() ?? "";
+  expect(enviado).toContain("Su celular es [teléfono] y su mail [email].");
+  expect(enviado).not.toMatch(/5555|0177|arroba/);
+
+  await expect(page.getByRole("heading", { name: "Listo, guardé a Rosa Pérez" })).toBeVisible();
+  await expect(page.getByText("Guardé su WhatsApp")).toBeVisible();
+  await page.getByRole("link", { name: "Ver la ficha de Rosa" }).click();
+  await expect(page.getByText("rosa@example.com").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText("+54 9 11 5555-0177").filter({ visible: true }).first()).toBeVisible();
+});
+
 test("cada agente ve solo lo suyo", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Email").fill("otra.agente@ejemplo.com");
