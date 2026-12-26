@@ -157,7 +157,7 @@ select public.kairos_seed_demo('<uuid del agente>');
 - Cada agente ve solo lo suyo: en mock lo garantiza la capa de datos (con tests) y en Supabase, la RLS de la base (con tests pgTAP).
 - La primera vez, la **bienvenida** pide aceptar la [política de privacidad](app/privacidad/page.tsx), explica para qué son los permisos de micrófono y avisos, y cómo instalar la app.
 - Perfil → Privacidad: **Borrar el audio después de transcribir** (activado por defecto), **Exportar mis datos** (un JSON con todo) y **Borrar mi cuenta** (borra todo, sin vuelta atrás).
-- A la IA se le manda lo mínimo: el texto de la nota y un resumen de la ficha, o el nombre de pila y la propiedad. Nunca teléfonos ni emails.
+- A la IA se le manda lo mínimo: el texto de la nota y un resumen de la ficha, o el nombre de pila y la propiedad. Los teléfonos y emails que aparecen en una nota o en un aviso se sacan antes ([lib/format/contacto.ts](lib/format/contacto.ts)) y la app los guarda en la ficha por su cuenta. El servicio de transcripción sí escucha el audio completo.
 
 ## Puesta en marcha con Supabase y Claude
 

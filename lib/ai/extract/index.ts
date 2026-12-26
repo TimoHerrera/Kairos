@@ -1,4 +1,5 @@
 import "server-only";
+import { ocultarContacto } from "@/lib/format/contacto";
 import { mensajeExtraccion, SISTEMA_EXTRACCION } from "./prompt";
 import { extraerConReglas } from "./reglas";
 import { NotaExtraida, type PedidoExtraccion, type RespuestaExtraccion } from "./schema";
@@ -17,7 +18,8 @@ export function proveedorIA(): ProveedorIA {
 export async function extraerNota(pedido: PedidoExtraccion, hoy: Date = new Date()): Promise<RespuestaExtraccion> {
   if (proveedorIA() === "anthropic") {
     const { pedirJson } = await import("@/lib/ai/claude");
-    const r = await pedirJson({ sistema: SISTEMA_EXTRACCION, mensaje: mensajeExtraccion(pedido, hoy), esquema: NotaExtraida });
+    // El navegador ya sacó teléfonos y emails; se repite acá para que ningún pedido llegue a la IA con ellos.
+    const r = await pedirJson({ sistema: SISTEMA_EXTRACCION, mensaje: mensajeExtraccion({ ...pedido, transcripcion: ocultarContacto(pedido.transcripcion) }, hoy), esquema: NotaExtraida });
     // Si la IA falla dos veces, la app muestra la transcripción para completar a mano.
     return r.ok ? { ok: true, nota: r.datos, proveedor: "anthropic" } : { ok: false, error: r.error };
   }
