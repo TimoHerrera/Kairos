@@ -3,7 +3,7 @@
 import { ArrowLeft, Check, CircleAlert, Download, FileUp } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FormPropiedad } from "@/components/app/form-propiedad";
 import { Pantalla } from "@/components/app/pantalla";
 import { Bajada, Eyebrow, Titulo } from "@/components/ui/bloque";
@@ -13,17 +13,33 @@ import { Card } from "@/components/ui/card";
 import { ChipBoton } from "@/components/ui/chip";
 import type { RespuestaAviso } from "@/lib/ai/listing/schema";
 import { DataError, getDataSource } from "@/lib/data";
+import { useAgent } from "@/lib/data/hooks";
+import { compartidoPendiente, olvidarCompartido, palabrasDelLink, type AvisoCompartido } from "@/lib/domain/compartir";
 import { useSession } from "@/lib/session/provider";
 import { useQueryClient } from "@tanstack/react-query";
 import { filasAPropiedades, parsearCsv, type FilaImportada } from "@/lib/domain/csv";
 import { recalcularYAvisar } from "@/lib/push/avisar";
-import { BORRADOR_VACIO, avisoABorrador, type Borrador } from "@/lib/domain/propiedad";
+import { BORRADOR_VACIO, NOMBRE_PORTAL, avisoABorrador, portalDeUrl, type Borrador } from "@/lib/domain/propiedad";
 
 type Modo = "manual" | "pegar" | "importar";
 
 export function AltaPropiedad() {
   const router = useRouter();
   const [modo, setModo] = useState<Modo>("manual");
+  const [compartido, setCompartido] = useState<AvisoCompartido | null>(null);
+  const puedeUsarla = Boolean(useAgent().data?.settings.privacy_accepted_at);
+
+  // Un aviso que llegó desde "Compartir". Se olvida recién cuando el agente puede verlo:
+  // antes puede tener que entrar o pasar por la bienvenida.
+  useEffect(() => {
+    const aviso = compartidoPendiente();
+    if (!aviso) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- viene del navegador, no se deriva de props
+    setCompartido(aviso);
+    setModo("pegar");
+    if (puedeUsarla) olvidarCompartido();
+  }, [puedeUsarla]);
+
   const irA = (id: string) => router.push(`/propiedades/${id}`);
 
   return (
@@ -61,7 +77,7 @@ export function AltaPropiedad() {
             <FormPropiedad inicial={BORRADOR_VACIO} source="manual" onGuardada={(p) => irA(p.id)} />
           </>
         ) : modo === "pegar" ? (
-          <PegarAviso onGuardada={irA} />
+          <PegarAviso key={compartido ? `${compartido.url}|${compartido.texto}` : "vacio"} compartido={compartido} onGuardada={irA} />
         ) : (
           <Importar />
         )}
@@ -70,16 +86,20 @@ export function AltaPropiedad() {
   );
 }
 
-function PegarAviso({ onGuardada }: { onGuardada: (id: string) => void }) {
-  const [texto, setTexto] = useState("");
-  const [url, setUrl] = useState("");
+function PegarAviso({ compartido, onGuardada }: { compartido: AvisoCompartido | null; onGuardada: (id: string) => void }) {
+  const [texto, setTexto] = useState(compartido?.texto ?? "");
+  const [url, setUrl] = useState(compartido?.url ?? "");
   const [leyendo, setLeyendo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resultado, setResultado] = useState<{ borrador: Borrador; dudas: string[] } | null>(null);
 
-  async function leer() {
+  const portal = portalDeUrl(compartido?.url);
+  /** Llegó el link y el agente no pegó nada más: se puede seguir con lo que dice el propio link. */
+  const soloLink = Boolean(compartido?.url) && url.trim() === compartido?.url && texto.trim() === compartido?.texto;
+
+  async function leer(conLoQueHay = false) {
     setError(null);
-    if (texto.trim().length < 20) return setError("Pegá el texto completo del aviso: título, precio, ambientes y descripción.");
+    if (!conLoQueHay && texto.trim().length < 20) return setError("Pegá el texto completo del aviso: título, precio, ambientes y descripción.");
     let link: string | null = null;
     if (url.trim()) {
       try {
@@ -88,12 +108,14 @@ function PegarAviso({ onGuardada }: { onGuardada: (id: string) => void }) {
         return setError("Ese link no parece completo. Tiene que empezar con https://");
       }
     }
+    const paraLeer = conLoQueHay ? `${texto}\n${palabrasDelLink(link)}`.trim() : texto;
+    if (paraLeer.length < 20) return setResultado({ borrador: { ...BORRADOR_VACIO, url: link ?? "" }, dudas: [] });
     setLeyendo(true);
     try {
       const r = await fetch("/api/ai/listing", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ texto, url: link }),
+        body: JSON.stringify({ texto: paraLeer, url: link }),
       });
       const json = (await r.json()) as RespuestaAviso;
       if (!json.ok) throw new Error(json.error);
@@ -127,9 +149,13 @@ function PegarAviso({ onGuardada }: { onGuardada: (id: string) => void }) {
   return (
     <>
       <Titulo as="h2" tamano="s">
-        Pegá el aviso y lo ordeno
+        {compartido ? (portal && portal !== "other" ? `Recibí el aviso de ${NOMBRE_PORTAL[portal]}` : "Recibí el aviso") : "Pegá el aviso y lo ordeno"}
       </Titulo>
-      <Bajada className="mt-1 mb-5">Copiá el texto del aviso del portal. Después revisás todo antes de guardar.</Bajada>
+      <Bajada className="mt-1 mb-5">
+        {soloLink
+          ? "El portal manda el link, no los detalles. Pegá el texto del aviso y completo casi todo, o seguí solo con el link."
+          : "Copiá el texto del aviso del portal. Después revisás todo antes de guardar."}
+      </Bajada>
       <label htmlFor="aviso" className="mb-1 block text-[14px] leading-5 font-semibold text-tinta">
         Texto del aviso
       </label>
@@ -158,9 +184,14 @@ function PegarAviso({ onGuardada }: { onGuardada: (id: string) => void }) {
           {error}
         </p>
       ) : null}
-      <Button ancho="completo" className="mt-5" onClick={leer} disabled={leyendo}>
+      <Button ancho="completo" className="mt-5" onClick={() => leer()} disabled={leyendo}>
         {leyendo ? "Leyendo el aviso…" : "Leer aviso"}
       </Button>
+      {soloLink ? (
+        <Button variante="secundario" ancho="completo" className="mt-2" onClick={() => leer(true)} disabled={leyendo}>
+          Seguir solo con el link
+        </Button>
+      ) : null}
     </>
   );
 }

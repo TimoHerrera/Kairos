@@ -80,6 +80,7 @@ En modo mock los audios no se guardan: la nota queda con la transcripción. Guar
 Sin scraping: los términos de los portales suelen prohibirlo y se rompe seguido. Las propiedades entran de tres formas, desde Propiedades → **Cargar**:
 
 - **A mano:** con dirección, barrio, precio y ambientes alcanza.
+- **Compartir → Kairos** (Android, con la app instalada): desde el portal, "Compartir" abre `/compartir`, que guarda el aviso en el dispositivo y pasa al alta. Los portales suelen mandar título y link; de las palabras del link salen operación, tipo, zona y ambientes, sin entrar a la página. Safari en iPhone no permite recibir contenido compartido: ahí se pega el aviso.
 - **Pegar aviso:** el agente copia el texto del aviso (y el link, si quiere). Kairos completa el formulario, marca lo que no quedó claro y el agente revisa antes de guardar. No se entra al link. En modo mock lo lee con reglas locales; con Claude, en la F7.
 - **Importar CSV:** con la [plantilla](public/plantillas/propiedades.csv), separada por punto y coma como la guarda Excel en castellano. Desde Excel: Archivo → Guardar como → CSV. Los errores se muestran por número de fila. Excel (.xlsx) directo no se lee todavía.
 

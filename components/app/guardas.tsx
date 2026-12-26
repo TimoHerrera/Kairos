@@ -3,14 +3,15 @@
 import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useAgent } from "@/lib/data/hooks";
+import { destinoAlEntrar } from "@/lib/domain/compartir";
 import { useSession } from "@/lib/session/provider";
 
-/** En el splash y el login: si ya hay sesión, va directo a Hoy. */
+/** En el splash y el login: si ya hay sesión, va directo a Hoy (o al aviso compartido que quedó esperando). */
 export function SeguirSiHaySesion() {
   const sesion = useSession();
   const router = useRouter();
   useEffect(() => {
-    if (sesion) router.replace("/hoy");
+    if (sesion) router.replace(destinoAlEntrar());
   }, [sesion, router]);
   return null;
 }

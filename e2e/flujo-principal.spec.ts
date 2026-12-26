@@ -106,6 +106,30 @@ test("el teléfono y el email dictados van a la ficha, no a la IA", async ({ pag
   await expect(page.getByText("+54 9 11 5555-0177").filter({ visible: true }).first()).toBeVisible();
 });
 
+test("un aviso compartido desde el portal espera el ingreso y llega al alta", async ({ page }) => {
+  const link = "https://www.zonaprop.com.ar/propiedades/clasificado/veclapin-departamento-en-venta-palermo-soho-3-ambientes-51234567.html";
+  await page.goto(`/compartir?title=${encodeURIComponent("Departamento en Palermo")}&text=${encodeURIComponent(`Mirá: ${link}?utm_source=share`)}`);
+  await expect(page).toHaveURL(/\/login/);
+  await page.getByRole("button", { name: "Probar la demo" }).click();
+  await expect(page).toHaveURL(/\/bienvenida/);
+  await page.getByRole("checkbox", { name: /acepto la política/ }).check();
+  await page.getByRole("button", { name: "Seguir" }).click();
+  await page.getByRole("button", { name: "Seguir" }).click();
+  await page.getByRole("button", { name: "Empezar" }).click();
+
+  await expect(page).toHaveURL(/\/propiedades\/nueva$/);
+  await expect(page.getByRole("heading", { name: "Recibí el aviso de Zonaprop" })).toBeVisible();
+  await expect(page.getByLabel("Link del aviso (opcional)")).toHaveValue(link);
+  await page.getByRole("button", { name: "Seguir solo con el link" }).click();
+  await expect(page.getByRole("heading", { name: "Revisá y guardá" })).toBeVisible();
+  await expect(page.getByLabel("Barrio", { exact: true })).toHaveValue("Palermo");
+  await expect(page.getByLabel("Ambientes", { exact: true })).toHaveValue("3");
+
+  // Ya se usó: al volver a cargar una propiedad, el alta arranca de cero.
+  await page.goto("/propiedades/nueva");
+  await expect(page.getByRole("heading", { name: "Los datos de la propiedad" })).toBeVisible();
+});
+
 test("cada agente ve solo lo suyo", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Email").fill("otra.agente@ejemplo.com");
