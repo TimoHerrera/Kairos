@@ -4,7 +4,8 @@ import { ArrowLeft, Check, ExternalLink, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
 import { use, type ReactNode } from "react";
 import { BarraSpecs } from "@/components/app/barra-specs";
-import { FotoPropiedad, direccionPropiedad } from "@/components/app/filas";
+import { direccionPropiedad } from "@/components/app/filas";
+import { GaleriaPropiedad } from "@/components/app/galeria-propiedad";
 import { Cargando, Pantalla, Vacio } from "@/components/app/pantalla";
 import { Avatar } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
@@ -52,7 +53,7 @@ export function DetallePropiedad({ params }: { params: Promise<{ id: string }> }
       </header>
 
       <div className="relative mt-2">
-        <FotoPropiedad propiedad={p} className="h-52 w-full rounded-lg" sizes="(max-width: 430px) 100vw, 430px" />
+        <GaleriaPropiedad propiedad={p} />
         <div className="absolute inset-x-3 top-3 flex items-start gap-2">
           {nueva ? <Chip variante="oportunidad">Nueva · {haceCuanto(p.published_at)}</Chip> : null}
           {p.operation === "rent" ? <Chip className="bg-superficie text-tinta">{OPERACION.rent}</Chip> : null}

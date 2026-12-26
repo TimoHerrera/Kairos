@@ -29,6 +29,20 @@ describe("importar la plantilla", () => {
     expect(zabala).toMatchObject({ operation: "rent", property_type: "ph", currency: "ARS", price: 850000, floor: 0, credit_eligible: "no" });
   });
 
+  it("el ejemplo con fotos importa entero", () => {
+    const { filas } = filasAPropiedades(parsearCsv(readFileSync("public/plantillas/ejemplo-3-propiedades.csv", "utf8")));
+    expect(filas.map((f) => (f.ok ? [f.propiedad.neighborhood, f.propiedad.property_type, f.propiedad.photos.length] : f.errores))).toEqual([
+      ["Recoleta", "house", 3],
+      ["Palermo", "apartment", 3],
+      ["Villa Crespo", "ph", 3],
+    ]);
+  });
+
+  it("rechaza fotos que no son links https", () => {
+    const { filas } = filasAPropiedades(parsearCsv("direccion;barrio;precio;ambientes;fotos\nGorriti 4800;Palermo;172000;3;C:\\fotos\\living.jpg\n"));
+    expect(filas[0]).toMatchObject({ ok: false, errores: [expect.stringContaining("https://")] });
+  });
+
   it("marca los errores con el número de fila de la planilla", () => {
     const { filas } = filasAPropiedades(
       parsearCsv("direccion;barrio;precio;ambientes;tipo\nGorriti 4800;Palermo;172.000;3;departamento\n;Palermo;abc;;quincho\n"),

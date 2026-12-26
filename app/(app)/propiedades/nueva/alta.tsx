@@ -4,6 +4,7 @@ import { ArrowLeft, Check, CircleAlert, Download, FileUp } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { FotoPropiedad, direccionPropiedad } from "@/components/app/filas";
 import { FormPropiedad } from "@/components/app/form-propiedad";
 import { Pantalla } from "@/components/app/pantalla";
 import { Bajada, Eyebrow, Titulo } from "@/components/ui/bloque";
@@ -15,6 +16,7 @@ import type { RespuestaAviso } from "@/lib/ai/listing/schema";
 import { DataError, getDataSource } from "@/lib/data";
 import { useAgent } from "@/lib/data/hooks";
 import { compartidoPendiente, olvidarCompartido, palabrasDelLink, type AvisoCompartido } from "@/lib/domain/compartir";
+import { formatMonto } from "@/lib/format";
 import { useSession } from "@/lib/session/provider";
 import { useQueryClient } from "@tanstack/react-query";
 import { filasAPropiedades, parsearCsv, type FilaImportada } from "@/lib/domain/csv";
@@ -298,7 +300,7 @@ function Importar() {
         Importá muchas de una vez
       </Titulo>
       <Bajada className="mt-1">
-        Completá la plantilla en Excel o Google Sheets, guardala como CSV y subila. Las que ya tengas cargadas no se repiten.
+        Completá la plantilla en Excel o Google Sheets, guardala como CSV y subila. Las que ya tengas cargadas no se repiten. En la columna fotos van los links, separados por |.
       </Bajada>
       <a
         href="/plantillas/propiedades.csv"
@@ -340,6 +342,26 @@ function Importar() {
             <Check size={18} strokeWidth={2} aria-hidden="true" />
             {validas === 1 ? "1 fila lista" : `${validas} filas listas`} para importar
           </p>
+          {validas ? (
+            <ul className="mt-2 divide-y divide-linea">
+              {filas
+                .flatMap((f) => (f.ok ? [f] : []))
+                .slice(0, 5)
+                .map(({ numero, propiedad: p }) => (
+                  <li key={numero} className="flex items-center gap-3 py-2.5">
+                    <FotoPropiedad propiedad={p} className="size-14 rounded-md" sizes="56px" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] leading-5 font-semibold text-tinta">{direccionPropiedad(p)}</span>
+                      <span className="block text-pie text-texto-suave">
+                        {formatMonto(p.price, p.currency)}
+                        {p.photos.length ? ` · ${p.photos.length === 1 ? "1 foto" : `${p.photos.length} fotos`}` : ""}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              {validas > 5 ? <li className="py-2.5 text-pie text-texto-suave">Y {validas - 5} más.</li> : null}
+            </ul>
+          ) : null}
           {conError.length ? (
             <>
               <p className="mt-3 flex items-center gap-1.5 text-cuerpo-s font-semibold text-error">

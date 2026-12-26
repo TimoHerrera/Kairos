@@ -6,6 +6,7 @@ import {
   Building2,
   CalendarDays,
   Check,
+  CircleAlert,
   FileText,
   Landmark,
   MapPin,
@@ -51,6 +52,7 @@ import {
   ambientesCorto,
   etiquetaCaracteristica,
 } from "@/lib/domain/labels";
+import { cn } from "@/lib/cn";
 import { zonaPrincipal } from "@/lib/domain/resumen";
 import { formatMonto, formatPorcentaje } from "@/lib/format";
 import { formatTelefono, linkWhatsApp } from "@/lib/format/telefono";
@@ -155,6 +157,9 @@ export function FichaCliente({ params }: { params: Promise<{ id: string }> }) {
   }
 
   const nombre = primerNombre(c.name);
+  const cambios = [actualizarFicha, actualizarCliente, agregarDescarte, quitarDescarte];
+  const guardando = cambios.some((m) => m.isPending);
+  const noGuardo = !guardando && cambios.some((m) => m.isError);
   const guardarFicha = (
     cambios: Partial<Omit<BuyerCriteria, "buyer_id" | "agent_id">>,
   ) => actualizarFicha.mutateAsync(cambios);
@@ -177,10 +182,12 @@ export function FichaCliente({ params }: { params: Promise<{ id: string }> }) {
     <Pantalla
       accion={
         <div className="space-y-3">
-          <div className="flex items-center gap-3 rounded-lg bg-noche px-4 py-3 text-[13px] leading-[18px] text-papel">
-            <PuntoLima className="shrink-0" />
-            <span>Buscando propiedades para {nombre}…</span>
-          </div>
+          {c.status === "active" ? (
+            <div className="flex items-center gap-3 rounded-lg bg-noche px-4 py-3 text-[13px] leading-[18px] text-papel">
+              <PuntoLima className="shrink-0" />
+              <span>Te aviso cuando aparezca una propiedad para {nombre}.</span>
+            </div>
+          ) : null}
           <ButtonLink
             href={`/nota?cliente=${c.id}`}
             ancho="completo"
@@ -213,7 +220,7 @@ export function FichaCliente({ params }: { params: Promise<{ id: string }> }) {
       </header>
 
       <div className="mt-4 space-y-3">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {ultimaNota ? (
             <Chip icono={<Mic size={14} strokeWidth={2} aria-hidden="true" />}>
               {ultimaNota.kind === "audio" ? "Desde tu audio" : "Desde tu nota"}{" "}
@@ -223,6 +230,14 @@ export function FichaCliente({ params }: { params: Promise<{ id: string }> }) {
           {c.status !== "active" ? (
             <Chip variante="descarte">{ESTADO_CLIENTE[c.status]}</Chip>
           ) : null}
+          {/* Todo se guarda solo: que se vea. */}
+          <span
+            role="status"
+            className={cn("flex items-center gap-1 text-[13px] leading-[18px] font-semibold", noGuardo ? "text-error" : guardando ? "text-texto-suave" : "text-exito")}
+          >
+            {noGuardo ? <CircleAlert size={16} strokeWidth={2} aria-hidden="true" /> : guardando ? null : <Check size={16} strokeWidth={2.25} aria-hidden="true" />}
+            {noGuardo ? "No se guardó el último cambio" : guardando ? "Guardando…" : "Guardado"}
+          </span>
         </div>
 
         <Resumen texto={c.summary} zona={zonaPrincipal(f)} />

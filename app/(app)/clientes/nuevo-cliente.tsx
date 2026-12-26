@@ -8,6 +8,7 @@ import { Campo } from "@/components/ui/campo";
 import { Hoja, HojaAcciones } from "@/components/ui/hoja";
 import { DataError } from "@/lib/data";
 import { useCreateBuyer } from "@/lib/data/hooks";
+import { nombrePropio } from "@/lib/format/nombre";
 import { normalizarTelefono } from "@/lib/format/telefono";
 
 export function NuevoCliente({ abierta, onCerrar }: { abierta: boolean; onCerrar: () => void }) {
@@ -43,7 +44,7 @@ function Formulario({ onCerrar }: { onCerrar: () => void }) {
     if (Object.keys(nuevos).length) return;
 
     try {
-      const cliente = await crear.mutateAsync({ name: nombre, phone: tel, email: email || null });
+      const cliente = await crear.mutateAsync({ name: nombrePropio(nombre), phone: tel, email: email || null });
       onCerrar();
       router.push(`/clientes/${cliente.id}`);
     } catch (err) {

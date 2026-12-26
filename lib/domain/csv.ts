@@ -26,6 +26,7 @@ export const COLUMNAS = [
   "apto_credito",
   "amenities",
   "url",
+  "fotos",
   "descripcion",
 ] as const;
 
@@ -88,6 +89,17 @@ const TIPO: Record<string, Borrador["property_type"]> = {
   oficina: "commercial",
   otro: "other",
 };
+const MAX_FOTOS = 10;
+
+/** Links de fotos separados por | (o un espacio). Solo https: es lo único que el navegador muestra desde la app. */
+function leerFotos(celda: string): { fotos: string[]; error: string | null } {
+  const fotos = [...new Set(celda.split(/[|\s]+/).filter(Boolean))];
+  const mala = fotos.find((f) => !/^https:\/\//i.test(f) || !URL.canParse(f));
+  if (mala) return { fotos: [], error: `Foto "${mala.slice(0, 40)}": tiene que ser un link que empiece con https://` };
+  if (fotos.length > MAX_FOTOS) return { fotos: [], error: `Son ${fotos.length} fotos: el máximo es ${MAX_FOTOS}.` };
+  return { fotos, error: null };
+}
+
 const SI = new Set(["si", "sí", "s", "x", "1", "true", "yes"]);
 
 /** Convierte las filas del CSV en propiedades válidas o en errores por fila (número de fila de la planilla). */
@@ -141,10 +153,12 @@ export function filasAPropiedades(filas: string[][]): { filas: FilaImportada[]; 
       url: celda(fila, "url"),
       description: celda(fila, "descripcion"),
     };
+    const { fotos, error: errorFotos } = leerFotos(celda(fila, "fotos"));
+    if (errorFotos) errores.push(errorFotos);
     const r = borradorAPropiedad(borrador, "imported");
     if (!r.ok) errores.push(...Object.values(r.errores).filter((e): e is string => Boolean(e)));
     if (errores.length || !r.ok) return { numero, ok: false, errores };
-    return { numero, ok: true, propiedad: r.propiedad };
+    return { numero, ok: true, propiedad: { ...r.propiedad, photos: fotos } };
   });
   return { filas: resultado, faltanColumnas: [] };
 }
