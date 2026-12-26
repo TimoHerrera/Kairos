@@ -246,6 +246,7 @@ export default function Perfil() {
 function BorrarCuenta({ onCancelar }: { onCancelar: () => void }) {
   const [texto, setTexto] = useState("");
   const [borrando, setBorrando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const listo = texto.trim().toUpperCase() === "BORRAR";
   return (
     <form
@@ -254,11 +255,17 @@ function BorrarCuenta({ onCancelar }: { onCancelar: () => void }) {
         e.preventDefault();
         if (!listo) return;
         setBorrando(true);
-        await getDataSource().agent.deleteAccount();
+        setError(null);
+        try {
+          await getDataSource().agent.deleteAccount();
+        } catch {
+          setError("No pudimos borrar tu cuenta. Probá de nuevo.");
+          setBorrando(false);
+        }
       }}
     >
       <p className="text-cuerpo-s text-texto">Si querés guardar algo, exportá tus datos antes. Para confirmar, escribí BORRAR.</p>
-      <Campo className="mt-3" etiqueta="Confirmación" value={texto} onChange={(e) => setTexto(e.target.value)} autoCapitalize="characters" autoComplete="off" />
+      <Campo className="mt-3" etiqueta="Confirmación" value={texto} onChange={(e) => setTexto(e.target.value)} autoCapitalize="characters" autoComplete="off" error={error} />
       <HojaAcciones>
         <Button type="submit" ancho="completo" disabled={!listo || borrando} className="bg-error text-white hover:bg-error active:bg-error">
           {borrando ? "Borrando…" : "Borrar mi cuenta para siempre"}

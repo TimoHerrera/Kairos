@@ -172,6 +172,8 @@ La app funciona entera en modo mock. Para usar la base y la IA reales:
 4. En Authentication → URL Configuration, agregá la URL de Vercel como Site URL y en Redirect URLs (`https://tu-app.vercel.app/hoy`).
 5. Cargá en Vercel `NEXT_PUBLIC_DATA_SOURCE=supabase`, `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` (Project Settings → API).
 
+El plan gratis de Supabase pausa el proyecto si pasa cerca de una semana sin uso: se reactiva desde el panel con "Resume project".
+
 Con Supabase se entra con un link al email, sin contraseña. Los tests de RLS ([supabase/tests/rls.test.sql](supabase/tests/rls.test.sql)) corren con `supabase test db` contra Supabase local (necesita Docker).
 
 **Claude**

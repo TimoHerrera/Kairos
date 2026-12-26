@@ -60,7 +60,7 @@ export function useBuyerCriteria(id: Id) {
   return useQuery({
     queryKey: [agentId, "buyers", id, "criteria"],
     queryFn: () => getDataSource().buyers.getCriteria(id),
-    enabled: listo,
+    enabled: listo && Boolean(id),
   });
 }
 

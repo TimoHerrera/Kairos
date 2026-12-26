@@ -47,9 +47,12 @@ export function createSupabaseDataSource(): DataSource {
   const oyentes = new Set<() => void>();
   sb.auth.onAuthStateChange(() => oyentes.forEach((f) => f()));
 
+  /** Mientras se cargan los datos de ejemplo no se avisa la sesión: si no, la app avanza y muestra la cartera vacía. */
+  let preparandoDemo = false;
+
   /** La sesión, leída al instante del almacenamiento (Supabase la guarda ahí). */
   function getSession(): Session | null {
-    if (typeof window === "undefined") return null;
+    if (typeof window === "undefined" || preparandoDemo) return null;
     try {
       const crudo = window.localStorage.getItem(CLAVE_SESION);
       if (!crudo) return null;
@@ -71,6 +74,24 @@ export function createSupabaseDataSource(): DataSource {
     const { data, error } = await consulta;
     fallar(error, "No pudimos leer tus datos.");
     return data as T;
+  }
+
+  /** Borra todo lo que hay en una carpeta de Storage, con sus subcarpetas. */
+  async function vaciarCarpeta(bucket: string, carpeta: string): Promise<void> {
+    for (;;) {
+      const { data, error } = await sb.storage.from(bucket).list(carpeta, { limit: 100 });
+      fallar(error, "No pudimos borrar tus archivos. Probá de nuevo.");
+      if (!data?.length) return;
+      // Las subcarpetas vienen sin id.
+      for (const sub of data.filter((x) => !x.id)) await vaciarCarpeta(bucket, `${carpeta}/${sub.name}`);
+      const archivos = data.filter((x) => x.id).map((x) => `${carpeta}/${x.name}`);
+      if (archivos.length) {
+        const { data: borrados, error: e } = await sb.storage.from(bucket).remove(archivos);
+        fallar(e, "No pudimos borrar tus archivos. Probá de nuevo.");
+        if (!borrados?.length) throw new DataError("invalid", "No pudimos borrar tus archivos. Probá de nuevo.");
+      }
+      if (data.length < 100) return;
+    }
   }
 
   const conRefs = "*, buyer:buyers(*), property:properties(*)";
@@ -117,11 +138,22 @@ export function createSupabaseDataSource(): DataSource {
         throw new DataError("check_email", `Te mandamos un link a ${normalizeEmail(email)}. Abrilo desde este dispositivo para entrar.`);
       },
       async signInDemo() {
-        const { data, error } = await sb.auth.signInAnonymously({ options: { data: { name: "Lucía F." } } });
-        if (error || !data.user) throw new DataError("invalid", "No pudimos abrir la demo. ¿Está activado el acceso anónimo en Supabase?");
-        const { count } = await sb.from("buyers").select("id", { count: "exact", head: true });
-        if (!count) await filas(sb.rpc("kairos_seed_demo", { p_agent: data.user.id }));
-        return { agentId: data.user.id, email: data.user.email || "demo@kairos.app" };
+        preparandoDemo = true;
+        try {
+          const { data, error } = await sb.auth.signInAnonymously({ options: { data: { name: "Lucía F." } } });
+          if (error || !data.user) throw new DataError("invalid", "No pudimos abrir la demo. ¿Está activado el acceso anónimo en Supabase?");
+          try {
+            await filas(sb.rpc("kairos_seed_demo", { p_agent: data.user.id }));
+          } catch (e) {
+            // Sin los datos de ejemplo no hay demo: se cierra la sesión para poder probar de nuevo.
+            await sb.auth.signOut();
+            throw e;
+          }
+          return { agentId: data.user.id, email: data.user.email || "demo@kairos.app" };
+        } finally {
+          preparandoDemo = false;
+          oyentes.forEach((f) => f());
+        }
       },
       async signOut() {
         await sb.auth.signOut();
@@ -154,8 +186,11 @@ export function createSupabaseDataSource(): DataSource {
         return datos;
       },
       async deleteAccount() {
+        // Los archivos solo se pueden borrar con la Storage API, y mientras la cuenta existe.
+        for (const bucket of ["audios", "fotos"]) await vaciarCarpeta(bucket, uid());
         await filas(sb.rpc("kairos_borrar_cuenta"));
-        await sb.auth.signOut();
+        // El usuario ya no existe: alcanza con cerrar la sesión en este dispositivo.
+        await sb.auth.signOut({ scope: "local" });
         oyentes.forEach((f) => f());
       },
     },
