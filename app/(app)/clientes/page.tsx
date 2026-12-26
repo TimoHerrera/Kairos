@@ -9,7 +9,7 @@ import { Eyebrow, Titulo } from "@/components/ui/bloque";
 import { Button } from "@/components/ui/button";
 import { Chip, ChipBoton } from "@/components/ui/chip";
 import type { BuyerStatus } from "@/lib/data";
-import { useBuyers } from "@/lib/data/hooks";
+import { useBuyers, useMatches } from "@/lib/data/hooks";
 import { ESTADO_CLIENTE } from "@/lib/domain/labels";
 import { haceCuanto } from "@/lib/format/tiempo";
 import { NuevoCliente } from "./nuevo-cliente";
@@ -31,6 +31,7 @@ const plano = (t: string) =>
 
 export default function Clientes() {
   const clientes = useBuyers();
+  const oportunidades = useMatches(["new", "seen"]);
   const [busqueda, setBusqueda] = useState("");
   const [estado, setEstado] = useState<BuyerStatus | "todos">("todos");
   const [creando, setCreando] = useState(false);
@@ -41,6 +42,13 @@ export default function Clientes() {
     for (const b of todos) c[b.status] = (c[b.status] ?? 0) + 1;
     return c;
   }, [todos]);
+
+  // Cuántas oportunidades sin mandar tiene cada cliente.
+  const porCliente = useMemo(() => {
+    const c = new Map<string, number>();
+    for (const m of oportunidades.data ?? []) c.set(m.buyer_id, (c.get(m.buyer_id) ?? 0) + 1);
+    return c;
+  }, [oportunidades.data]);
 
   const lista = useMemo(() => {
     const q = plano(busqueda.trim());
@@ -144,7 +152,11 @@ export default function Clientes() {
                         </>
                       }
                       abajo={
-                        c.status !== "active" ? <Chip variante="descarte">{ESTADO_CLIENTE[c.status]}</Chip> : undefined
+                        c.status !== "active" ? (
+                          <Chip variante="descarte">{ESTADO_CLIENTE[c.status]}</Chip>
+                        ) : porCliente.get(c.id) ? (
+                          <Chip>{porCliente.get(c.id) === 1 ? "1 oportunidad" : `${porCliente.get(c.id)} oportunidades`}</Chip>
+                        ) : undefined
                       }
                       derecha={
                         <ChevronRight size={20} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-texto-suave" />

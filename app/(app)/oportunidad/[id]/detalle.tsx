@@ -1,10 +1,11 @@
 "use client";
 
-import { ArrowLeft, Building2, Check, Fence, Info, Layers, MessageCircle, Ruler, TriangleAlert, X } from "lucide-react";
+import { ArrowLeft, Check, Info, MessageCircle, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AnilloEncaje } from "@/components/app/anillo-encaje";
+import { BarraSpecs } from "@/components/app/barra-specs";
 import { HojaMensaje } from "@/components/app/hoja-mensaje";
 import { Toast } from "@/components/ui/toast";
 import { FotoPropiedad, direccionPropiedad } from "@/components/app/filas";
@@ -13,9 +14,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { useBuyerCriteria, useMatch, useSetMatchStatus } from "@/lib/data/hooks";
-import { ambientesCorto, pisoTexto } from "@/lib/domain/labels";
 import { NOMBRE_PORTAL } from "@/lib/domain/propiedad";
-import { formatMonto, formatNumero } from "@/lib/format";
+import { formatMonto } from "@/lib/format";
 import { haceCuanto } from "@/lib/format/tiempo";
 import { calificacion } from "@/lib/match/motor";
 import { cumpleDeLas } from "@/lib/match/recalcular";
@@ -63,7 +63,6 @@ export function DetalleOportunidad({ params }: { params: Promise<{ id: string }>
   const p = m.property;
   const nombre = primerNombre(m.buyer.name);
   const { cumple, total } = cumpleDeLas(m.reasons);
-  const piso = pisoTexto(p.floor);
   const enviada = m.status === "sent";
 
   function mandar() {
@@ -80,30 +79,32 @@ export function DetalleOportunidad({ params }: { params: Promise<{ id: string }>
               Enviado a {nombre} {m.sent_at ? haceCuanto(m.sent_at) : ""}
             </p>
           ) : null}
-          {m.buyer.phone ? (
-            <Button ancho="completo" icono={<MessageCircle size={20} strokeWidth={1.75} aria-hidden="true" />} onClick={mandar}>
-              {enviada ? `Mandársela de nuevo a ${nombre}` : `Mandársela a ${nombre}`}
-            </Button>
-          ) : (
-            <Link
-              href={`/clientes/${m.buyer.id}`}
-              className="flex min-h-12 items-center justify-center rounded-md border border-linea-control text-boton text-tinta"
-            >
-              Cargá el WhatsApp de {nombre} para mandársela
-            </Link>
-          )}
-          {!enviada && m.status !== "dismissed" ? (
-            <Button
-              variante="terciario"
-              ancho="completo"
-              onClick={() => {
-                cambiarEstado.mutate({ id: m.id, status: "dismissed" });
-                router.push("/hoy");
-              }}
-            >
-              Ahora no
-            </Button>
-          ) : null}
+          <div className="flex items-center gap-2">
+            {m.buyer.phone ? (
+              <Button className="min-w-0 flex-1 px-3" icono={<MessageCircle size={20} strokeWidth={1.75} aria-hidden="true" />} onClick={mandar}>
+                {enviada ? `Mandársela de nuevo a ${nombre}` : `Mandársela a ${nombre}`}
+              </Button>
+            ) : (
+              <Link
+                href={`/clientes/${m.buyer.id}`}
+                className="flex min-h-12 flex-1 items-center justify-center rounded-md border px-3 text-center border-linea-control text-boton text-tinta"
+              >
+                Cargá el WhatsApp de {nombre} para mandársela
+              </Link>
+            )}
+            {!enviada && m.status !== "dismissed" ? (
+              <Button
+                variante="terciario"
+                className="shrink-0 px-3"
+                onClick={() => {
+                  cambiarEstado.mutate({ id: m.id, status: "dismissed" });
+                  router.push("/hoy");
+                }}
+              >
+                Ahora no
+              </Button>
+            ) : null}
+          </div>
         </div>
       }
     >
@@ -114,27 +115,22 @@ export function DetalleOportunidad({ params }: { params: Promise<{ id: string }>
         </h1>
       </header>
 
-      <Link href={`/propiedades/${p.id}`} aria-label={`Ver la propiedad ${direccionPropiedad(p)}`}>
-        <FotoPropiedad propiedad={p} className="mt-2 h-48 w-full rounded-lg" sizes="(max-width: 430px) 100vw, 430px" />
+      <Link href={`/propiedades/${p.id}`} aria-label={`Ver la propiedad ${direccionPropiedad(p)}`} className="relative mt-2 block">
+        <FotoPropiedad propiedad={p} className="h-52 w-full rounded-lg" sizes="(max-width: 430px) 100vw, 430px" />
+        <span className="absolute inset-x-3 top-3 flex justify-between gap-2">
+          {m.status === "new" || m.status === "seen" ? <Chip variante="oportunidad">Nueva · {haceCuanto(m.created_at)}</Chip> : null}
+          {p.portal ? <Chip className="ml-auto bg-superficie text-tinta">{NOMBRE_PORTAL[p.portal]}</Chip> : null}
+        </span>
       </Link>
 
-      <div className="mt-3 flex flex-wrap gap-2">
-        {m.status === "new" || m.status === "seen" ? <Chip variante="oportunidad">Nueva · {haceCuanto(m.created_at)}</Chip> : null}
-        {p.portal ? <Chip variante="descarte">{NOMBRE_PORTAL[p.portal]}</Chip> : null}
-      </div>
-      <p className="mt-2 text-titulo-s text-tinta">{direccionPropiedad(p)}</p>
+      <p className="mt-4 text-titulo-s text-tinta">{direccionPropiedad(p)}</p>
       <p className="mt-1 text-titulo-m text-tinta">{formatMonto(p.price, p.currency)}</p>
       {p.expenses ? <p className="text-cuerpo-s text-texto-suave">Expensas {formatMonto(p.expenses, "ARS")}</p> : null}
 
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Spec icono={<Building2 size={16} strokeWidth={1.75} aria-hidden="true" />}>{ambientesCorto(p.property_type, p.rooms)}</Spec>
-        {p.covered_m2 ? <Spec icono={<Ruler size={16} strokeWidth={1.75} aria-hidden="true" />}>{formatNumero(p.covered_m2)} m²</Spec> : null}
-        {piso ? <Spec icono={<Layers size={16} strokeWidth={1.75} aria-hidden="true" />}>{piso}</Spec> : null}
-        {p.balcony ? <Spec icono={<Fence size={16} strokeWidth={1.75} aria-hidden="true" />}>Balcón</Spec> : null}
-      </div>
+      <BarraSpecs propiedad={p} />
 
       {/* La tarjeta destacada de la vista: el encaje. */}
-      <Card destacada className="mt-5 flex items-center gap-4">
+      <Card destacada className="mt-3 flex items-center gap-4">
         <AnilloEncaje score={m.score} />
         <div className="min-w-0">
           <Link href={`/clientes/${m.buyer.id}`} className="text-eyebrow text-lavanda underline-offset-2 hover:underline">
@@ -199,23 +195,16 @@ function Volver() {
   );
 }
 
-function Spec({ icono, children }: { icono: ReactNode; children: ReactNode }) {
-  return (
-    <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-linea bg-superficie px-3 text-[13px] leading-4 font-semibold text-tinta">
-      <span className="text-acento">{icono}</span>
-      {children}
-    </span>
-  );
-}
-
 /** ✓ cumple, ⚠ falta confirmar, ✕ no cumple: siempre ícono y palabra, nunca solo color. */
 function Razon({ tipo, children }: { tipo: "si" | "duda" | "no"; children: ReactNode }) {
   const Icono = tipo === "si" ? Check : tipo === "duda" ? TriangleAlert : X;
-  const color = tipo === "si" ? "text-exito" : tipo === "duda" ? "text-alerta" : "text-error";
+  const color = tipo === "si" ? "bg-exito-tinte text-exito" : tipo === "duda" ? "bg-alerta-tinte text-alerta" : "bg-error-tinte text-error";
   const etiqueta = tipo === "si" ? "Cumple" : tipo === "duda" ? "A confirmar" : "No cumple";
   return (
     <li className="flex items-start gap-2.5 py-2.5 text-cuerpo-s text-tinta">
-      <Icono size={18} strokeWidth={2} aria-label={etiqueta} className={`mt-px shrink-0 ${color}`} />
+      <span className={`-my-0.5 flex size-6 shrink-0 items-center justify-center rounded-full ${color}`}>
+        <Icono size={14} strokeWidth={2.25} aria-label={etiqueta} />
+      </span>
       <span>{children}</span>
     </li>
   );

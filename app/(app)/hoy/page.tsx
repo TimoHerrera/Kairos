@@ -2,7 +2,7 @@
 
 import { Bell, Check, Clock, Mic } from "lucide-react";
 import Link from "next/link";
-import { FilaCliente, direccionPropiedad } from "@/components/app/filas";
+import { FilaCliente, FotoPropiedad, direccionPropiedad } from "@/components/app/filas";
 import { Cargando, Pantalla, SeccionTitulo, Vacio } from "@/components/app/pantalla";
 import { Logo } from "@/components/brand/logo";
 import { Avatar } from "@/components/ui/avatar";
@@ -26,12 +26,17 @@ export default function Hoy() {
 
   const lista = oportunidades.data ?? [];
   const nueva = lista.find((m) => m.status === "new");
+  // Las que todavía no se mandaron: lo que queda por hacer hoy.
+  const pendientes = lista.filter((m) => m.status !== "sent").length;
+  // La del aviso no se repite abajo, y las ya enviadas van al final.
+  const resto = lista
+    .filter((m) => m.id !== nueva?.id)
+    .sort((a, b) => Number(a.status === "sent") - Number(b.status === "sent"));
   const sinVer = lista.filter((m) => m.status === "new").length;
   const paraReactivar = (clientes.data ?? []).filter(
     (c) => c.status === "active" && c.last_contact_at && diasDesde(c.last_contact_at) > DIAS_PARA_REACTIVAR,
   );
   const cargando = oportunidades.isPending || clientes.isPending;
-  const n = lista.length;
 
   return (
     <Pantalla
@@ -65,27 +70,27 @@ export default function Hoy() {
       <div className="mt-5">
         <Eyebrow>Tu cartera · hoy</Eyebrow>
         <Titulo as="h1" className="mt-1">
-          {cargando ? (
+          {/* La hora se lee recién en el navegador, con los datos ya cargados. */}
+          {agente.data ? (
             <>
-              Tu <Acento>cartera</Acento>
-            </>
-          ) : n === 0 ? (
-            <>
-              Tu cartera está al <Acento>día</Acento>
-            </>
-          ) : n === 1 ? (
-            <>
-              1 oportunidad <Acento>nueva</Acento>
+              {saludo()}, <Acento>{primerNombre(agente.data.name)}</Acento>
             </>
           ) : (
             <>
-              {n} oportunidades <Acento>nuevas</Acento>
+              Tu <Acento>cartera</Acento>
             </>
           )}
         </Titulo>
         <p className="mt-1 text-cuerpo-s text-texto-suave">
-          {/* La hora se lee recién en el navegador, con los datos ya cargados. */}
-          {agente.data ? `${saludo()}, ${primerNombre(agente.data.name)} · ${fechaLarga()}` : " "}
+          {agente.data && !cargando
+            ? `${
+                pendientes === 0
+                  ? "Tu cartera está al día"
+                  : pendientes === 1
+                    ? "1 oportunidad nueva"
+                    : `${pendientes} oportunidades nuevas`
+              } · ${fechaLarga()}`
+            : "\u00a0"}
         </p>
       </div>
 
@@ -105,10 +110,11 @@ export default function Hoy() {
               )} · ${formatMonto(nueva.property.price, nueva.property.currency)} · ${formatPorcentaje(
                 nueva.score,
               )} de encaje`}
+              foto={<FotoPropiedad propiedad={nueva.property} className="h-36 w-full" sizes="(max-width: 430px) 100vw, 430px" />}
               etiqueta={<Chip variante="oportunidad">Nueva oportunidad</Chip>}
               acciones={
                 <>
-                  <ButtonLink href={`/oportunidad/${nueva.id}`} tamano="sm">
+                  <ButtonLink href={`/oportunidad/${nueva.id}`} tamano="sm" className="flex-1">
                     Avisar a {primerNombre(nueva.buyer.name)}
                   </ButtonLink>
                   <Button tamano="sm" variante="terciario" onClick={() => cambiarEstado.mutate({ id: nueva.id, status: "dismissed" })}>
@@ -119,36 +125,45 @@ export default function Hoy() {
             />
           ) : null}
 
-          <SeccionTitulo>Clientes que encajan</SeccionTitulo>
-          {n === 0 ? (
-            <Vacio titulo="Todavía no hay oportunidades">Contale a Kairos de tu primer cliente.</Vacio>
-          ) : (
-            <ul className="space-y-3">
-              {lista.map((m) => (
-                <li key={m.id}>
-                  <Link
-                    href={`/oportunidad/${m.id}`}
-                    className="block rounded-lg border border-linea bg-superficie p-4 hover:bg-superficie-tinte"
-                  >
-                    <FilaCliente
-                      nombre={m.buyer.name}
-                      detalle={direccionPropiedad(m.property)}
-                      abajo={
-                        <>
+          {lista.length === 0 ? (
+            <div className="mt-5">
+              <Vacio titulo="Todavía no hay oportunidades">Contale a Kairos de tu primer cliente.</Vacio>
+            </div>
+          ) : resto.length > 0 ? (
+            <>
+              <SeccionTitulo>{nueva ? "Más oportunidades" : "Oportunidades"}</SeccionTitulo>
+              <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+                {resto.map((m) => (
+                  <li key={m.id} className={resto.length === 1 ? "w-full" : "w-60 shrink-0 snap-start"}>
+                    <Link
+                      href={`/oportunidad/${m.id}`}
+                      className="block h-full overflow-hidden rounded-lg border border-linea bg-superficie hover:bg-superficie-tinte"
+                    >
+                      <FotoPropiedad propiedad={m.property} className="h-28 w-full" sizes="240px" />
+                      <div className="p-3">
+                        <p className="flex items-center gap-2 text-[15px] leading-5 font-semibold text-tinta">
+                          <Avatar nombre={m.buyer.name} tamano="sm" />
+                          <span className="truncate">{m.buyer.name}</span>
+                        </p>
+                        <p className="mt-2 truncate text-[13px] leading-[18px] text-texto">{direccionPropiedad(m.property)}</p>
+                        <p className="text-[13px] leading-[18px] font-semibold text-tinta">
+                          {formatMonto(m.property.price, m.property.currency)}
+                        </p>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
                           <Chip>{formatPorcentaje(m.score)} encaje</Chip>
                           {m.status === "sent" ? (
                             <Chip variante="exito" icono={<Check size={14} strokeWidth={2.25} aria-hidden="true" />}>
                               Enviado
                             </Chip>
                           ) : null}
-                        </>
-                      }
-                    />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+                        </div>
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
 
           {paraReactivar.length > 0 ? (
             <>

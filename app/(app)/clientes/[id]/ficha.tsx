@@ -564,7 +564,7 @@ function Fila({
   children: ReactNode;
 }) {
   return (
-    <div className="flex gap-3 border-t border-linea py-3 first-of-type:border-t-0">
+    <div className="flex gap-3 border-t border-linea py-3 first-of-type:border-t-0 last:pb-0">
       <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-superficie-tinte text-acento">
         {icono}
       </span>

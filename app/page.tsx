@@ -1,5 +1,7 @@
+import Image from "next/image";
 import { Logo } from "@/components/brand/logo";
 import { SeguirSiHaySesion } from "@/components/app/guardas";
+import { AvisoOportunidad } from "@/components/ui/aviso-oportunidad";
 import { ButtonLink } from "@/components/ui/button";
 
 /**
@@ -11,9 +13,20 @@ export default function Splash() {
   return (
     <main className="flex flex-1 flex-col bg-noche text-[#b8b1df]">
       <SeguirSiHaySesion />
-      <div className="mx-auto flex w-full max-w-[430px] flex-1 flex-col px-4 pt-16 pb-8 md:px-0">
+      <div className="mx-auto flex w-full max-w-[430px] flex-1 flex-col px-4 pt-16 pb-8 [@media(max-height:760px)]:pt-8 md:px-0">
         <Logo version="negativo" ancho={132} />
-        <div className="mt-auto">
+        {/* Un ejemplo del momento clave, para que se entienda qué hace Kairos antes de entrar. */}
+        <div className="my-auto py-8">
+          <AvisoOportunidad
+            cuando="ahora"
+            titulo="Esta propiedad le sirve a Martina"
+            resumen="3 amb en Palermo Soho · USD 172.000 · 92% de encaje"
+            foto={
+              <Image src="/props/living-1.svg" alt="" width={800} height={520} priority unoptimized className="h-32 w-full object-cover [@media(max-height:760px)]:hidden" />
+            }
+          />
+        </div>
+        <div>
           <h1 className="text-titulo-l text-papel text-balance">
             La oportunidad justa, en el momento <span className="text-lima">justo</span>.
           </h1>
