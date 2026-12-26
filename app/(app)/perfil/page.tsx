@@ -1,10 +1,10 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Download, LogOut, RotateCcw, Sparkles, Trash2 } from "lucide-react";
+import { Building2, Check, ChevronRight, Download, LogOut, MapPin, Phone, RotateCcw, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { AjustesAvisos } from "@/components/app/ajustes-avisos";
 import { Pantalla, SeccionTitulo } from "@/components/app/pantalla";
 import { Avatar } from "@/components/ui/avatar";
@@ -12,29 +12,47 @@ import { Eyebrow, Titulo } from "@/components/ui/bloque";
 import { Button } from "@/components/ui/button";
 import { Campo } from "@/components/ui/campo";
 import { Card } from "@/components/ui/card";
-import { Casilla } from "@/components/ui/casilla";
-import { Chip } from "@/components/ui/chip";
 import { Hoja, HojaAcciones } from "@/components/ui/hoja";
+import { Interruptor } from "@/components/ui/interruptor";
 import { ThemeSwitch } from "@/components/ui/theme-switch";
 import { Toast } from "@/components/ui/toast";
 import { getDataSource } from "@/lib/data";
-import { useAgent, useUpdateSettings } from "@/lib/data/hooks";
+import { useAgent, useBuyers, useMatches, useUpdateSettings } from "@/lib/data/hooks";
 import { formatTelefono } from "@/lib/format/telefono";
 import { recalcularYAvisar } from "@/lib/push/avisar";
 
 const MODO_DEMO = process.env.NEXT_PUBLIC_DEMO_MODE !== "false";
 
-function Dato({ etiqueta, valor }: { etiqueta: string; valor: string | null | undefined }) {
+function Dato({ icono, etiqueta, valor }: { icono: ReactNode; etiqueta: string; valor: string | null | undefined }) {
   return (
-    <div className="py-3">
-      <dt className="text-pie text-texto-suave">{etiqueta}</dt>
-      <dd className="text-cuerpo text-tinta">{valor || "Sin cargar"}</dd>
+    <div className="flex items-center gap-3 py-3">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-superficie-tinte text-acento">{icono}</span>
+      <div className="min-w-0">
+        <dt className="text-[13px] leading-[18px] font-medium text-texto-suave">{etiqueta}</dt>
+        <dd className="text-[15px] leading-[21px] font-medium text-tinta">{valor || "Sin cargar"}</dd>
+      </div>
     </div>
   );
 }
 
+/** Una cifra de la cartera, que lleva a su lista. */
+function Cifra({ href, valor, children }: { href: string; valor: number | undefined; children: ReactNode }) {
+  return (
+    <Link href={href} className="flex flex-1 flex-col items-center px-1 py-3 text-center hover:bg-superficie-tinte">
+      <span className="text-titulo-m text-tinta">{valor ?? "–"}</span>
+      <span className="text-[13px] leading-[18px] text-texto-suave">{children}</span>
+    </Link>
+  );
+}
+
+const ENLACE_NOCHE =
+  "inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-cuerpo-s font-semibold text-sobre-destacado hover:bg-papel/10 focus-visible:outline-lima";
+const FILA = "flex min-h-14 w-full items-center gap-3 px-4 text-left text-[15px] leading-5 font-semibold hover:bg-superficie-tinte";
+
 export default function Perfil() {
   const agente = useAgent();
+  const clientes = useBuyers();
+  const oportunidades = useMatches(["new", "seen", "sent"]);
   const actualizar = useUpdateSettings();
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -46,6 +64,8 @@ export default function Perfil() {
   const [borrando, setBorrando] = useState(false);
 
   const a = agente.data;
+  const enviadas = oportunidades.data?.filter((m) => m.status === "sent").length;
+  const porMandar = oportunidades.data?.filter((m) => m.status !== "sent").length;
 
   async function restablecer() {
     await getDataSource().demo.reset();
@@ -104,12 +124,73 @@ export default function Perfil() {
         </div>
       </div>
 
+      <div className="mt-4 flex divide-x divide-linea overflow-hidden rounded-lg border border-linea bg-superficie">
+        <Cifra href="/clientes" valor={clientes.data?.length}>
+          {clientes.data?.length === 1 ? "cliente" : "clientes"}
+        </Cifra>
+        <Cifra href="/hoy" valor={porMandar}>
+          por mandar
+        </Cifra>
+        <Cifra href="/bandeja" valor={enviadas}>
+          {enviadas === 1 ? "enviada" : "enviadas"}
+        </Cifra>
+      </div>
+
+      {/* La demo va arriba: es lo primero que se muestra en una presentación. */}
+      {MODO_DEMO ? (
+        <Card destacada className="mt-3">
+          <p className="text-eyebrow text-lavanda">Demo</p>
+          <h2 className="mt-1 text-titulo-s text-sobre-destacado">Mirá cómo llega un aviso</h2>
+          <p className="mt-1 text-cuerpo-s">Entra una propiedad de ejemplo que le sirve a un cliente y Kairos te avisa.</p>
+          <Button
+            className="mt-4"
+            variante="sobreNoche"
+            ancho="completo"
+            icono={<Sparkles size={20} strokeWidth={1.75} aria-hidden="true" />}
+            onClick={simular}
+            disabled={simulando}
+          >
+            {simulando ? "Entrando…" : "Simular propiedad nueva"}
+          </Button>
+          {confirmando ? (
+            <div className="mt-3">
+              <p className="text-cuerpo-s">Vuelven los clientes y propiedades de ejemplo. Lo que hayas cambiado en esta cuenta se pierde.</p>
+              <div className="mt-2 flex gap-2">
+                <Button tamano="sm" variante="secundario" onClick={restablecer}>
+                  Sí, restablecer
+                </Button>
+                <button type="button" className={ENLACE_NOCHE} onClick={() => setConfirmando(false)}>
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-1 flex justify-center">
+              <button
+                type="button"
+                className={ENLACE_NOCHE}
+                onClick={() => {
+                  setRestablecido(false);
+                  setConfirmando(true);
+                }}
+              >
+                {restablecido ? <Check size={18} strokeWidth={2} aria-hidden="true" /> : <RotateCcw size={18} strokeWidth={1.75} aria-hidden="true" />}
+                {restablecido ? "Datos restablecidos" : "Restablecer datos de demo"}
+              </button>
+            </div>
+          )}
+          <p role="status" className="sr-only">
+            {restablecido ? "Datos restablecidos" : ""}
+          </p>
+        </Card>
+      ) : null}
+
       <SeccionTitulo>Tus datos</SeccionTitulo>
       <Card className="py-1">
         <dl className="divide-y divide-linea">
-          <Dato etiqueta="Oficina" valor={a?.office} />
-          <Dato etiqueta="Zona de trabajo" valor={a?.work_zone} />
-          <Dato etiqueta="Teléfono" valor={a?.phone ? formatTelefono(a.phone) : null} />
+          <Dato icono={<Building2 size={18} strokeWidth={1.75} aria-hidden="true" />} etiqueta="Oficina" valor={a?.office} />
+          <Dato icono={<MapPin size={18} strokeWidth={1.75} aria-hidden="true" />} etiqueta="Zona de trabajo" valor={a?.work_zone} />
+          <Dato icono={<Phone size={18} strokeWidth={1.75} aria-hidden="true" />} etiqueta="Teléfono" valor={a?.phone ? formatTelefono(a.phone) : null} />
         </dl>
       </Card>
 
@@ -117,86 +198,38 @@ export default function Perfil() {
       {a ? <AjustesAvisos settings={a.settings} /> : null}
 
       <SeccionTitulo>Tema</SeccionTitulo>
-      <ThemeSwitch />
+      <ThemeSwitch className="w-full" />
 
       <SeccionTitulo>Privacidad</SeccionTitulo>
-      <Card className="space-y-3">
+      <div className="divide-y divide-linea overflow-hidden rounded-lg border border-linea bg-superficie">
         {a ? (
-          <Casilla
-            checked={a.settings.delete_audio_after_transcribe}
-            onChange={(v) => actualizar.mutate({ delete_audio_after_transcribe: v })}
-            ayuda="El audio se procesa con un servicio de IA para pasarlo a texto. Si lo guardás, queda en tu cuenta y nadie más lo ve."
-          >
-            Borrar el audio después de transcribir
-          </Casilla>
+          <div className="px-4 py-3">
+            <Interruptor
+              checked={a.settings.delete_audio_after_transcribe}
+              onChange={(v) => actualizar.mutate({ delete_audio_after_transcribe: v })}
+              ayuda="El audio se procesa con un servicio de IA para pasarlo a texto. Si lo guardás, queda en tu cuenta y nadie más lo ve."
+            >
+              Borrar el audio después de transcribir
+            </Interruptor>
+          </div>
         ) : null}
-        <p className="text-cuerpo-s text-texto">
-          Tus clientes son datos personales: solo los ves vos. Leé cómo los cuidamos en la{" "}
-          <Link href="/privacidad" className="font-semibold text-acento underline underline-offset-2">
-            política de privacidad
-          </Link>
-          .
-        </p>
-        <div className="flex flex-col items-start gap-2">
-          <Button variante="secundario" tamano="sm" icono={<Download size={20} strokeWidth={1.75} aria-hidden="true" />} onClick={exportar}>
-            Exportar mis datos
-          </Button>
-          <Button variante="terciario" tamano="sm" className="-ml-4 text-error" icono={<Trash2 size={20} strokeWidth={1.75} aria-hidden="true" />} onClick={() => setBorrando(true)}>
-            Borrar mi cuenta
-          </Button>
-        </div>
-      </Card>
+        <Link href="/privacidad" className={`${FILA} text-tinta`}>
+          <ShieldCheck size={20} strokeWidth={1.75} aria-hidden="true" className="text-acento" />
+          <span className="flex-1">Política de privacidad</span>
+          <ChevronRight size={20} strokeWidth={1.75} aria-hidden="true" className="text-texto-suave" />
+        </Link>
+        <button type="button" onClick={exportar} className={`${FILA} text-tinta`}>
+          <Download size={20} strokeWidth={1.75} aria-hidden="true" className="text-acento" />
+          Exportar mis datos
+        </button>
+        <button type="button" onClick={() => setBorrando(true)} className={`${FILA} text-error`}>
+          <Trash2 size={20} strokeWidth={1.75} aria-hidden="true" />
+          Borrar mi cuenta
+        </button>
+      </div>
+      <p className="mt-2 text-pie text-texto-suave">Tus clientes son datos personales: solo los ves vos.</p>
 
-      {MODO_DEMO ? (
-        <>
-          <SeccionTitulo>Demo</SeccionTitulo>
-          <Card className="space-y-3">
-            <div>
-              <p className="text-[15px] leading-5 font-semibold text-tinta">Simular propiedad nueva</p>
-              <p className="mt-1 text-cuerpo-s text-texto">Hace entrar una propiedad de ejemplo que le sirve a un cliente y dispara el aviso en vivo.</p>
-              <Button className="mt-3" tamano="sm" icono={<Sparkles size={20} strokeWidth={1.75} aria-hidden="true" />} onClick={simular} disabled={simulando}>
-                {simulando ? "Entrando…" : "Simular propiedad nueva"}
-              </Button>
-            </div>
-            <div className="border-t border-linea pt-3">
-              <p className="text-cuerpo-s text-texto">Vuelve a cargar los clientes y propiedades de ejemplo. Lo que hayas cambiado en esta cuenta se pierde.</p>
-              {confirmando ? (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Button tamano="sm" onClick={restablecer}>
-                    Sí, restablecer
-                  </Button>
-                  <Button tamano="sm" variante="terciario" onClick={() => setConfirmando(false)}>
-                    Cancelar
-                  </Button>
-                </div>
-              ) : (
-                <div className="mt-3 flex flex-wrap items-center gap-3">
-                  <Button
-                    tamano="sm"
-                    variante="secundario"
-                    icono={<RotateCcw size={20} strokeWidth={1.75} aria-hidden="true" />}
-                    onClick={() => {
-                      setRestablecido(false);
-                      setConfirmando(true);
-                    }}
-                  >
-                    Restablecer datos de demo
-                  </Button>
-                  {restablecido ? (
-                    <span role="status">
-                      <Chip variante="exito" icono={<Check size={14} strokeWidth={2.25} aria-hidden="true" />}>
-                        Datos restablecidos
-                      </Chip>
-                    </span>
-                  ) : null}
-                </div>
-              )}
-            </div>
-          </Card>
-        </>
-      ) : null}
-
-      <div className="mt-8">
+      <div className="mt-6">
         <Button variante="secundario" ancho="completo" icono={<LogOut size={20} strokeWidth={1.75} aria-hidden="true" />} onClick={cerrarSesion}>
           Cerrar sesión
         </Button>

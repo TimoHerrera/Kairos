@@ -110,7 +110,7 @@ npm run vapid
 
 Eso imprime las tres variables para `.env.local` y Vercel. En iPhone, los avisos solo llegan con Kairos instalado en la pantalla de inicio.
 
-**Bandeja.** La campana de Hoy muestra cuántas oportunidades hay sin ver y abre la bandeja con todos los avisos.
+**Bandeja.** La campana de Hoy muestra cuántas oportunidades hay sin ver y abre la bandeja: primero los avisos sin ver, después los anteriores.
 
 ## Datos
 
@@ -127,7 +127,7 @@ En modo mock no hace falta contraseña: cualquier email crea una cuenta con la c
 
 ### Modo demo
 
-Con `NEXT_PUBLIC_DEMO_MODE=true` (por defecto), en Perfil → Demo están:
+Con `NEXT_PUBLIC_DEMO_MODE=true` (por defecto), arriba de todo en Perfil están:
 
 - **Simular propiedad nueva:** hace entrar una propiedad de ejemplo que le sirve a un cliente (primero Fitz Roy 1800 para Martina) y dispara el aviso en vivo. Es el momento clave de la presentación.
 - **Restablecer datos de demo:** vuelve a la cartera del prototipo.

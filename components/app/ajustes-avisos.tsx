@@ -4,7 +4,7 @@ import { Bell, BellOff, Check, CircleAlert } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Casilla } from "@/components/ui/casilla";
+import { Interruptor } from "@/components/ui/interruptor";
 import { Selector } from "@/components/ui/selector";
 import { getDataSource, type AgentSettings } from "@/lib/data";
 import { useUpdateSettings } from "@/lib/data/hooks";
@@ -87,14 +87,14 @@ export function AjustesAvisos({ settings }: { settings: AgentSettings }) {
         opciones={UMBRALES.some((u) => u.valor === String(settings.alert_threshold)) ? UMBRALES : [...UMBRALES, { valor: String(settings.alert_threshold), texto: `${settings.alert_threshold}% o más` }]}
       />
 
-      <div>
-        <Casilla
+      <div className="border-t border-linea pt-3">
+        <Interruptor
           checked={noMolestar}
           onChange={(v) => actualizar.mutate(v ? { dnd_start: "22:00", dnd_end: "08:00" } : { dnd_start: null, dnd_end: null })}
           ayuda="Las oportunidades igual quedan en Hoy y en la bandeja."
         >
           No molestar de noche
-        </Casilla>
+        </Interruptor>
         {noMolestar ? (
           <div className="mt-2 grid grid-cols-2 gap-3">
             <HoraNoMolestar etiqueta="Desde" valor={settings.dnd_start!} onCambio={(v) => actualizar.mutate({ dnd_start: v })} />
