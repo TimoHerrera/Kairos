@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Campo } from "@/components/ui/campo";
 import { DATA_SOURCE_KIND, DataError, getDataSource, isValidEmail } from "@/lib/data";
+import { destinoAlEntrar } from "@/lib/domain/compartir";
 
 export function FormLogin() {
   const router = useRouter();
@@ -23,7 +24,7 @@ export function FormLogin() {
     setOcupado("email");
     try {
       await getDataSource().auth.signIn({ email });
-      router.replace("/hoy");
+      router.replace(destinoAlEntrar());
     } catch (err) {
       // Con Supabase se entra con un link al email: no es un error.
       if (err instanceof DataError && err.code === "check_email") setEnviado(err.message);
@@ -37,7 +38,7 @@ export function FormLogin() {
     setOcupado("demo");
     try {
       await getDataSource().auth.signInDemo();
-      router.replace("/hoy");
+      router.replace(destinoAlEntrar());
     } catch {
       setError("No pudimos abrir la demo. Probá de nuevo.");
       setOcupado(null);

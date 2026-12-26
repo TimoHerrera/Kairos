@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/card";
 import { Casilla } from "@/components/ui/casilla";
 import { getDataSource } from "@/lib/data";
 import { useUpdateSettings } from "@/lib/data/hooks";
+import { destinoAlEntrar } from "@/lib/domain/compartir";
 import { activarAvisos } from "@/lib/push/avisar";
 
 type Resultado = { ok: boolean; texto: string } | null;
@@ -42,7 +43,7 @@ export function Bienvenida() {
             Seguir
           </Button>
         ) : (
-          <Button ancho="completo" onClick={() => router.replace("/hoy")}>
+          <Button ancho="completo" onClick={() => router.replace(destinoAlEntrar())}>
             Empezar
           </Button>
         )
@@ -213,7 +214,7 @@ function Instalar() {
           </Card>
           <Card>
             <Punto icono={<Smartphone size={20} strokeWidth={1.75} aria-hidden="true" />} titulo="En Android (Chrome)">
-              Tocá el menú ⋮ y elegí &quot;Instalar app&quot; o &quot;Agregar a la pantalla principal&quot;.
+              Tocá el menú ⋮ y elegí &quot;Instalar app&quot; o &quot;Agregar a la pantalla principal&quot;. Después, desde un portal, Compartir → Kairos te carga el aviso.
             </Punto>
           </Card>
         </div>
