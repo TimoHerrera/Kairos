@@ -74,6 +74,21 @@ describe("leer un aviso pegado", () => {
   });
 });
 
+describe("avenida", () => {
+  const avenida = (resto: string) => leerAvisoConReglas(`Venta. Gorriti 4800, Palermo. USD 172.000. 3 amb. ${resto}`);
+  it("sin decirlo, no se sabe y va a dudas", () => {
+    expect(avenida("Luminoso.").sobre_avenida).toBeNull();
+    expect(avenida("Luminoso.").dudas).toContain("sobre_avenida");
+    expect(avenida("A una cuadra de la avenida.").sobre_avenida).toBeNull();
+  });
+  it("solo es no si el aviso lo dice", () => {
+    expect(avenida("Sobre calle tranquila.").sobre_avenida).toBe(false);
+    expect(avenida("No da a avenida.").sobre_avenida).toBe(false);
+    expect(avenida("No está sobre avenida.").sobre_avenida).toBe(false);
+    expect(avenida("Sobre avenida.").sobre_avenida).toBe(true);
+  });
+});
+
 describe("dirección", () => {
   it("no pega el final de la oración anterior", () => {
     const a = leerAvisoConReglas("Departamento en venta en Palermo Hollywood. Fitz Roy 1800. USD 179.000. 3 ambientes.");

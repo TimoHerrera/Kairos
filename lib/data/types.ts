@@ -131,8 +131,10 @@ export type Property = {
   /** 0 es planta baja. */
   floor: number | null;
   orientation: string | null;
-  balcony: boolean;
-  on_avenue: boolean;
+  /** null: no se sabe (el aviso no lo dice). */
+  balcony: boolean | null;
+  /** null: no se sabe (el aviso no lo dice). */
+  on_avenue: boolean | null;
   credit_eligible: TriState;
   amenities: string[];
   photos: string[];

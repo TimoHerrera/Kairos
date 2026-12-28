@@ -17,8 +17,9 @@ export const PedidoMensaje = z.object({
     direccion: z.string().max(120),
     zona: z.string().max(120),
     piso: z.number().int().nullable(),
-    balcon: z.boolean(),
-    luminoso: z.boolean(),
+    /** null: no se sabe. */
+    balcon: z.boolean().nullable(),
+    luminoso: z.boolean().nullable(),
     orientacion: z.string().max(20).nullable(),
     precio: z.string().max(40),
     url: z.string().url().nullable(),

@@ -44,6 +44,13 @@ export const PESOS = {
 
 /** Lo que falta confirmar vale un poco más de la mitad: no suma como un sí, pero no es un no. */
 const A_CONFIRMAR = 0.6;
+/**
+ * SUPUESTO, a validar con el negocio: los dormitorios que pide son un mínimo.
+ * Si le falta uno, pasa pero baja el puntaje; si le faltan más, queda afuera.
+ * Es una resta y no un peso más: tener los dormitorios que pidió no infla las que ya encajaban en parte.
+ */
+const DORMITORIOS_QUE_PUEDEN_FALTAR = 1;
+const PENALIZACION_DORMITORIOS = 15;
 const PENALIZACION_DESCARTE = 15;
 
 const plano = (t: string) =>
@@ -63,33 +70,25 @@ function calle(direccion: string) {
 
 type Estado = "si" | "no" | "duda";
 
+const siNoDuda = (v: boolean | null): Estado => (v === null ? "duda" : v ? "si" : "no");
+
 /** ¿La propiedad tiene esta característica? "duda" cuando el dato no está o no se puede saber. */
 export function tieneCaracteristica(p: Property, clave: string): Estado {
   switch (clave) {
     case "balcon":
-      return p.balcony ? "si" : "no";
+      return siNoDuda(p.balcony);
     case "planta_baja":
       return p.floor === null ? "duda" : p.floor === 0 ? "si" : "no";
     case "sobre_avenida":
-      return p.on_avenue ? "si" : "no";
+      return siNoDuda(p.on_avenue);
     case "luminoso":
       if (p.amenities.includes("luminoso")) return "si";
       return p.orientation && /^(norte|noreste|noroeste)$/i.test(p.orientation) ? "si" : "duda";
     case "silencioso":
       if (p.amenities.includes("silencioso")) return "si";
       return p.on_avenue ? "no" : "duda";
-    case "contrafrente":
-    case "a_refaccionar":
-    case "cochera":
-    case "patio":
-    case "terraza":
-    case "jardin":
-    case "ascensor":
-    case "pileta":
-    case "mascotas":
-      return p.amenities.includes(clave) ? "si" : "no";
     default:
-      // Algo que el agente escribió con sus palabras ("cerca del subte"): no lo podemos saber.
+      // Las amenities son lo que el aviso nombra: que falte una (cochera, patio, "cerca del subte") no es un no.
       return p.amenities.some((a) => plano(a) === plano(clave)) ? "si" : "duda";
   }
 }
@@ -99,6 +98,10 @@ function textoAmbientes(p: Property): string {
   if (p.property_type === "ph") return `PH de ${p.rooms} ambientes`;
   if (p.property_type === "apartment") return `${p.rooms} ${p.rooms === 1 ? "ambiente" : "ambientes"}`;
   return `${p.rooms} ambientes`;
+}
+
+function textoDormitorios(p: Property, busca: number): string {
+  return `Tiene ${p.bedrooms} ${p.bedrooms === 1 ? "dormitorio" : "dormitorios"} y busca ${busca} o más`;
 }
 
 function zonaDe(p: Property): string {
@@ -154,6 +157,9 @@ export function filtrar(
 
   if (ficha.rooms_min && p.rooms < ficha.rooms_min) return `Tiene ${p.rooms} ambientes y busca ${ficha.rooms_min} o más`;
   if (ficha.rooms_max && p.rooms > ficha.rooms_max) return `Tiene ${p.rooms} ambientes y busca hasta ${ficha.rooms_max}`;
+  if (ficha.bedrooms && p.bedrooms !== null && ficha.bedrooms - p.bedrooms > DORMITORIOS_QUE_PUEDEN_FALTAR) {
+    return textoDormitorios(p, ficha.bedrooms);
+  }
 
   for (const clave of ficha.deal_breakers) {
     if (tieneCaracteristica(p, clave) === "si") return `${etiquetaCaracteristica(clave)}: no quiere`;
@@ -197,13 +203,14 @@ export function evaluar(
   const unconfirmed: string[] = [];
   let ganado = 0;
   let posible = 0;
+  let resta = 0;
   let cumple = 0;
   let total = 0;
 
-  // Zona y ambientes: una sola cosa para el agente ("3 ambientes en Palermo Soho").
+  // Zona, ambientes y dormitorios: una sola cosa para el agente ("3 ambientes en Palermo Soho").
   const hayZona = Boolean(ficha.neighborhood);
   const hayAmbientes = Boolean(ficha.rooms_min || ficha.rooms_max || ficha.property_type);
-  if (hayZona || hayAmbientes) {
+  if (hayZona || hayAmbientes || ficha.bedrooms) {
     total += 1;
     let zonaTexto = zonaDe(p);
     if (hayZona) {
@@ -223,11 +230,23 @@ export function evaluar(
       posible += PESOS.ambientes;
       ganado += PESOS.ambientes;
     }
+    let dormitoriosBien = true;
+    if (ficha.bedrooms) {
+      if (p.bedrooms === null) {
+        resta += PENALIZACION_DORMITORIOS * (1 - A_CONFIRMAR);
+        unconfirmed.push(`Dormitorios: a confirmar (busca ${ficha.bedrooms} o más)`);
+        dormitoriosBien = false;
+      } else if (p.bedrooms < ficha.bedrooms) {
+        resta += PENALIZACION_DORMITORIOS;
+        unmet.push(textoDormitorios(p, ficha.bedrooms));
+        dormitoriosBien = false;
+      }
+    }
     const frase = `${textoAmbientes(p)} en ${zonaTexto}`;
     if (hayZona && !mismoBarrio(ficha.neighborhood, p.neighborhood)) unconfirmed.push(frase);
     else {
       met.push(frase);
-      cumple += 1;
+      if (dormitoriosBien) cumple += 1;
     }
   }
 
@@ -318,6 +337,7 @@ export function evaluar(
   }
 
   let score = posible ? (ganado / posible) * 100 : 50;
+  score -= resta;
 
   // Parecido con lo que descartó: baja el puntaje y lo dice.
   const parecido = parecidoADescarte(p, descartes);

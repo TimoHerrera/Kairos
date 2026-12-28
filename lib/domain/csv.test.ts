@@ -53,6 +53,14 @@ describe("importar la plantilla", () => {
     if (!filas[1].ok) expect(filas[1].errores.length).toBeGreaterThanOrEqual(3);
   });
 
+  it("balcón y avenida: vacío o a confirmar queda sin saber, no como un no", () => {
+    const { filas } = filasAPropiedades(
+      parsearCsv("direccion;barrio;precio;ambientes;balcon;sobre_avenida\nGorriti 4800;Palermo;172000;3;;a confirmar\nGorriti 4900;Palermo;172000;3;no;No\n"),
+    );
+    expect(filas[0]).toMatchObject({ ok: true, propiedad: { balcony: null, on_avenue: null } });
+    expect(filas[1]).toMatchObject({ ok: true, propiedad: { balcony: false, on_avenue: false } });
+  });
+
   it("avisa si faltan columnas obligatorias", () => {
     expect(filasAPropiedades(parsearCsv("calle;precio\nGorriti;1")).faltanColumnas).toEqual(["direccion", "barrio", "ambientes"]);
   });

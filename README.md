@@ -90,8 +90,8 @@ Una dirección ya cargada no se repite, aunque esté escrita distinto ("Gorriti 
 
 El motor de coincidencias está en [lib/match](lib/match/motor.ts): funciones puras con tests.
 
-1. **Filtros duros** que excluyen: operación o tipo distintos, precio arriba del tope más la tolerancia, otro barrio (salvo limítrofes, con penalización), ambientes fuera de rango, cualquier cosa que no quiere (planta baja, avenida…) y lo que ya descartó.
-2. **Puntaje 0–100** ponderado: zona 25, precio 20 (más cuanto más debajo del tope), ambientes 15, lo que le importa 20, financiación 10 (apto crédito si usa crédito), lo que le gustaría 5. Se normaliza sobre lo que el cliente pidió: lo que no pidió no resta. Lo que falta confirmar vale 0,6.
+1. **Filtros duros** que excluyen: operación o tipo distintos, precio arriba del tope más la tolerancia, otro barrio (salvo limítrofes, con penalización), ambientes fuera de rango, dos dormitorios o más por debajo de los que pide, cualquier cosa que no quiere (planta baja, avenida…) y lo que ya descartó.
+2. **Puntaje 0–100** ponderado: zona 25, precio 20 (más cuanto más debajo del tope), ambientes 15, lo que le importa 20, financiación 10 (apto crédito si usa crédito), lo que le gustaría 5. Se normaliza sobre lo que el cliente pidió: lo que no pidió no resta. Lo que falta confirmar vale 0,6: lo que el aviso no dice es "no sé", nunca un "no". Si le falta un dormitorio de los que pide, baja 15 puntos; si el aviso no los dice, 6.
 3. **Explicación** en texto natural ("USD 172.000 — USD 8.000 por debajo de su tope") y "Cumple X de las Y cosas que busca".
 4. **Parecido a lo descartado:** misma calle o el mismo problema que dio como motivo baja 15 puntos y lo dice.
 

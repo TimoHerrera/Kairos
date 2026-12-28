@@ -117,7 +117,15 @@ export function leerAvisoConReglas(texto: string, url: string | null = null): Av
   const balcon = sinBalcon ? false : /balcon/.test(t) ? true : null;
   const dirPlana = plano(dir ?? "");
   const sobre_avenida =
-    /^av\.?\s|^avenida\s/.test(dirPlana) || AVENIDAS.some((a) => dirPlana.startsWith(a)) ? true : /sobre avenida/.test(t) ? true : dir ? false : null;
+    /^av\.?\s|^avenida\s/.test(dirPlana) || AVENIDAS.some((a) => dirPlana.startsWith(a))
+      ? true
+      : /\bno\s+(?:(?:da|esta|es)\s+)?(?:(?:a|sobre)\s+)?(?:(?:una|la)\s+)?avenida/.test(t)
+        ? false
+        : /sobre avenida/.test(t)
+          ? true
+          : /calle tranquila/.test(t)
+            ? false
+            : null; // El aviso no lo dice: no se sabe.
 
   let apto_credito: AvisoExtraido["apto_credito"] = "unconfirmed";
   if (/no\s+(?:es\s+)?apto\s+cr[eé]dito|no apta credito/.test(t)) apto_credito = "no";
@@ -132,6 +140,9 @@ export function leerAvisoConReglas(texto: string, url: string | null = null): Av
   if (!precio) dudas.push("precio");
   if (!ambientes) dudas.push("ambientes");
   if (piso === null) dudas.push("piso");
+  if (!dorm) dudas.push("dormitorios");
+  if (balcon === null) dudas.push("balcon");
+  if (sobre_avenida === null) dudas.push("sobre_avenida");
   if (apto_credito === "unconfirmed") dudas.push("apto_credito");
   if (url && !operacion) dudas.push("operacion");
 
