@@ -62,7 +62,7 @@ const DESCARTE = /descart|no le gusto|no le convenci|lo bocho|lo rechaz/;
 const NIVELES: Array<["imprescindible" | "le_importa" | "le_gustaria", RegExp]> = [
   ["imprescindible", /\b(si o si|imprescindibles?|excluyentes?|indispensables?|fundamental(es)?|no negociables?|innegociables?|no puede faltar|necesitan?)\b/],
   ["le_gustaria", /\b(estaria bueno|si tiene|le gustaria|les gustaria|seria un plus|suma)\b/],
-  ["le_importa", /\b(ideal(mente)?|prefieren?|busca|buscan|quiere|quieren|tenga|sea|importa)\b/],
+  ["le_importa", /\b(ideal(mente)?|prefieren?|busca|buscan|buscando|quiere|quieren|tenga|sea|importa)\b/],
 ];
 const nivelDe = (t: string) => NIVELES.find(([, re]) => re.test(t))?.[0] ?? null;
 
@@ -107,11 +107,44 @@ function agregar(lista: string[], valor: string) {
   if (!lista.includes(valor)) lista.push(valor);
 }
 
+/**
+ * Lo que va justo antes del nombre, sin acentos: el dictado confunde "junté" con "juntó".
+ * "Habló con" es ambiguo (pudo hablar otra persona), así que solo vale al empezar la nota.
+ */
+const ANTES_DEL_NOMBRE = new RegExp(
+  "\\b(?:" +
+    [
+      "(?:me|nos) (?:junt|reun|encontr|cruz)(?:e|o|i|io|amos|imos) con",
+      "(?:vi|estuve|estuvimos|charle|corte|hable|hablamos|hablando|charlando) con",
+      "(?:vi|llame) a",
+      "me (?:escribio|contacto)",
+      "se llama",
+      "client[ea] nuev[oa],?",
+    ].join("|") +
+    ")\\s+|^(?:(?:hola|kairos|bueno|recien|hoy|ayer)[\\s,]+)*(?:hablo|charlo|estuvo) con\\s+",
+  "g",
+);
+/** "Me llamó Lucía" es la clienta; "me llamo Loren" es el agente. Acá el acento importa. */
+const ME_LLAMO = /\bme llamó\s+/gi;
+
+const NOMBRE_PROPIO = /^\p{Lu}\p{Ll}+(?:\s+(?:y\s+)?\p{Lu}\p{Ll}*){0,2}/u;
+/** El dictado pone mayúscula al empezar cada tramo: "con Lucía Busca un…". Estas palabras no son nombres. */
+const NO_ES_NOMBRE =
+  /^(kairos|un|una|unos|unas|dos|tres|el|la|los|las|lo|mi|mis|su|sus|este|esta|ella|ellos|que|quien|y|e|o|a|al|de|del|en|con|por|para|pero|porque|bueno|si|no|ya|ahora|hoy|ayer|recien|tambien|todavia|es|son|esta|estan|anda|andan|tiene|tienen|dice|dicen|me|se|le|les|busca|buscan|buscando|quiere|quieren|necesita|necesitan|prefiere|prefieren|vive|viven|hasta|presupuesto)$/;
+
 function nombreDelCliente(texto: string): string | null {
-  const m = texto.match(
-    /\b(?:[Vv]i a|[Vv]i con|[Hh]abl[eé] con|[Ll]lam[eé] a|[Mm]e reun[ií] con|[Ee]stuve con|[Ss]e llama|[Cc]liente nuevo,?|[Cc]lienta nueva,?)\s+((?:[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)(?:\s+(?:y\s+)?[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+){0,2})/,
-  );
-  return m ? m[1].trim() : null;
+  const original = texto.normalize("NFC");
+  const finales = [...plano(original).matchAll(ANTES_DEL_NOMBRE), ...original.matchAll(ME_LLAMO)]
+    .map((m) => m.index + m[0].length)
+    .sort((a, b) => a - b);
+  for (const fin of finales) {
+    const palabras = original.slice(fin).match(NOMBRE_PROPIO)?.[0].split(/\s+/) ?? [];
+    // La "y" de "Sofía y Pablo" va en minúscula; una "Y" empieza otro tramo.
+    const corte = palabras.findIndex((p) => p !== "y" && NO_ES_NOMBRE.test(plano(p)));
+    const nombre = (corte < 0 ? palabras : palabras.slice(0, corte)).join(" ").replace(/\s+y$/, "");
+    if (nombre) return nombre;
+  }
+  return null;
 }
 
 function telefono(texto: string): string | null {
@@ -119,9 +152,13 @@ function telefono(texto: string): string | null {
   return m && m[0].replace(/\D/g, "").length >= 10 ? m[0].trim() : null;
 }
 
-function presupuesto(t: string, alquiler: boolean): { valor: number; moneda: "USD" | "ARS" } | null {
+/**
+ * Sin moneda aclarada, una compra es en dólares y un alquiler en pesos. Un "$" no aclara nada:
+ * el dictado lo pone igual. Con "$" y sin saber la operación, la moneda queda vacía y decide la ficha.
+ */
+function presupuesto(t: string, operacion: NotaExtraida["operacion"]): { valor: number; moneda: NotaExtraida["moneda"] } | null {
   const re =
-    /\b(?:hasta|tope(?:\s+(?:de|a|en))?|presupuesto(?:\s+de)?|puede pagar|pagar)\s+(?:usd\s*|u\$s\s*|us\$\s*|\$\s*)?(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)\s*(mil|k|lucas|millones?|palos?)?\s*(?:de\s+)?(dolares|usd|verdes|pesos)?/;
+    /\b(?:hasta|tope(?:\s+(?:de|a|en))?|presupuesto(?:\s+(?:que tiene|maximo|total|es|son|seria|de|hasta|unos))*|puede pagar|pagar)\s+(?:usd\s*|u\$s\s*|us\$\s*|\$\s*)?(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)\s*(mil|k|lucas|millones?|palos?)?\s*(?:de\s+)?(dolares|usd|verdes|pesos)?/;
   const m = t.match(re);
   if (!m) return null;
   let crudo = m[1];
@@ -132,8 +169,11 @@ function presupuesto(t: string, alquiler: boolean): { valor: number; moneda: "US
   if (escala === "mil" || escala === "k" || escala === "lucas") valor *= 1_000;
   if (escala?.startsWith("millon") || escala?.startsWith("palo")) valor *= 1_000_000;
   if (!Number.isFinite(valor) || valor <= 0) return null;
-  const pesos = m[3] === "pesos" || /\$\s*\d/.test(m[0].replace(/u\$s|us\$/, ""));
-  const moneda = pesos || (alquiler && m[3] !== "dolares" && m[3] !== "usd" && m[3] !== "verdes") ? "ARS" : "USD";
+  let moneda: NotaExtraida["moneda"];
+  if (m[3]) moneda = m[3] === "pesos" ? "ARS" : "USD";
+  else if (/usd|u\$s|us\$/.test(m[0])) moneda = "USD";
+  else if (operacion) moneda = operacion === "rent" ? "ARS" : "USD";
+  else moneda = m[0].includes("$") ? null : "USD";
   return { valor: Math.round(valor), moneda };
 }
 
@@ -176,7 +216,7 @@ export function extraerConReglas(texto: string, ahora: Date = new Date()): NotaE
 
   const alquiler = /\balquil/.test(t);
   if (alquiler) nota.operacion = "rent";
-  else if (/\b(compra|comprar|busca|buscan)\b/.test(t)) nota.operacion = "buy";
+  else if (/\b(compra|comprar|comprando|busca|buscan|buscando)\b/.test(t)) nota.operacion = "buy";
 
   if (/\bph\b/.test(t)) nota.tipo = "ph";
   else if (/\bcasa\b/.test(t)) nota.tipo = "house";
@@ -223,7 +263,7 @@ export function extraerConReglas(texto: string, ahora: Date = new Date()): NotaE
     if (enBarrio) nota.barrio = enBarrio.b;
   }
 
-  const tope = presupuesto(t, alquiler);
+  const tope = presupuesto(t, nota.operacion);
   if (tope) {
     nota.presupuesto_max = tope.valor;
     nota.moneda = tope.moneda;
