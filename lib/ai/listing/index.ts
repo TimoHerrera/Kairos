@@ -14,7 +14,8 @@ Pasalo a datos con este criterio:
 - No inventes: lo que el aviso no diga va en null.
 - Precio y expensas como números. "USD 172.000" es 172000 en USD. Las expensas son en pesos.
 - "PB" o "planta baja" es piso 0. "Monoambiente" es 1 ambiente.
-- sobre_avenida es true solo si la dirección es una avenida o el aviso lo dice.
+- sobre_avenida es true solo si la dirección es una avenida o el aviso lo dice, y false solo si el aviso aclara que no (por ejemplo "sobre calle tranquila"). Si no dice nada, null.
+- balcon es false solo si el aviso dice que no tiene. Si no lo nombra, null.
 - apto_credito es "yes" solo si el aviso lo dice; si no dice nada, "unconfirmed".
 - amenities: usá claves cortas como luminoso, cochera, pileta, terraza, patio, ascensor, silencioso, mascotas.
 - dudas: los campos que el agente debería revisar porque faltan o son ambiguos.

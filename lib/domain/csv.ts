@@ -101,6 +101,10 @@ function leerFotos(celda: string): { fotos: string[]; error: string | null } {
 }
 
 const SI = new Set(["si", "sí", "s", "x", "1", "true", "yes"]);
+const NO = new Set(["no", "n", "0", "false"]);
+
+/** Vacío o "a confirmar" es null: no se sabe. */
+const siNo = (celda: string): boolean | null => (SI.has(plano(celda)) ? true : NO.has(plano(celda)) ? false : null);
 
 /** Convierte las filas del CSV en propiedades válidas o en errores por fila (número de fila de la planilla). */
 export function filasAPropiedades(filas: string[][]): { filas: FilaImportada[]; faltanColumnas: string[] } {
@@ -142,8 +146,8 @@ export function filasAPropiedades(filas: string[][]): { filas: FilaImportada[]; 
       total_m2: celda(fila, "m2_totales"),
       floor: celda(fila, "piso"),
       orientation: celda(fila, "orientacion"),
-      balcony: SI.has(plano(celda(fila, "balcon"))),
-      on_avenue: SI.has(plano(celda(fila, "sobre_avenida"))),
+      balcony: siNo(celda(fila, "balcon")),
+      on_avenue: siNo(celda(fila, "sobre_avenida")),
       credit_eligible: SI.has(credito) ? "yes" : credito === "no" ? "no" : "unconfirmed",
       amenities: celda(fila, "amenities")
         .split(/[|,]/)

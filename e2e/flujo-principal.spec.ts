@@ -144,3 +144,39 @@ test("cada agente ve solo lo suyo", async ({ page }) => {
   await expect(page.getByText("Todavía no cargaste clientes").filter({ visible: true })).toBeVisible();
   await expect(page.getByText("Martina Gómez").filter({ visible: true })).toHaveCount(0);
 });
+
+test("lo que el aviso no dice no llega al mensaje", async ({ page }) => {
+  await interceptarWhatsApp(page);
+  await entrarALaDemo(page);
+  await page.goto("/propiedades/nueva");
+  await page.getByRole("button", { name: /Pegar/ }).click();
+  await page.locator("#aviso").fill("Departamento en venta. Gurruchaga 1700, Palermo Soho. USD 172.000. 3 ambientes, 2 dormitorios. 4º piso con balcón. Muy luminoso. Apto crédito.");
+  await page.getByRole("button", { name: /Leer|Completar|Armar/ }).click();
+  await expect(page.getByRole("note")).toContainText("si da a una avenida");
+  await expect(page.getByLabel("Da a avenida")).toHaveValue("");
+  await expect(page.getByLabel("Balcón")).toHaveValue("si");
+  await page.getByRole("button", { name: "Guardar propiedad" }).click();
+
+  await page.goto("/bandeja");
+  await page.getByRole("link").filter({ hasText: "Gurruchaga 1700", visible: true }).first().click();
+  await expect(page.getByText("Sobre avenida: a confirmar")).toBeVisible();
+  await page.getByRole("button", { name: "Mandársela a Martina" }).click();
+  const mensaje = page.getByRole("dialog").getByRole("textbox", { name: "Mensaje para Martina" });
+  await expect(mensaje).toHaveValue(/Gurruchaga al 1700.*No es planta baja\./);
+  await expect(mensaje).not.toHaveValue(/avenida/);
+});
+
+test("lo ideal y lo mínimo de una nota quedan separados en la ficha", async ({ page }) => {
+  await entrarALaDemo(page);
+  await page.goto("/nota");
+  await page.getByRole("button", { name: "Escribir", exact: true }).click();
+  await page.getByLabel("Tu nota").fill("Vi a Rosa Pérez. Busca en Belgrano, hasta 150 mil dólares. Lo ideal es tener 3 dormitorios, 2 como mínimo. Necesita ascensor, quiere balcón y estaría bueno que tenga cochera.");
+  await page.getByRole("button", { name: "Armar ficha" }).click();
+  await expect(page.getByText("Dormitorios: mínimo 2, ideal 3")).toBeVisible();
+  await expect(page.getByText("Imprescindible: ascensor")).toBeVisible();
+  await page.getByRole("link", { name: "Ver la ficha de Rosa" }).click();
+  await expect(page.getByText("mínimo 2 dormitorios (ideal 3)").filter({ visible: true })).toBeVisible();
+  await page.getByRole("button", { name: "Editar tipo" }).click();
+  await expect(page.getByLabel("Dormitorios, mínimo")).toHaveValue("2");
+  await expect(page.getByLabel("Dormitorios, ideal")).toHaveValue("3");
+});

@@ -44,6 +44,13 @@ export const PESOS = {
 
 /** Lo que falta confirmar vale un poco más de la mitad: no suma como un sí, pero no es un no. */
 const A_CONFIRMAR = 0.6;
+/**
+ * Lo imprescindible (mínimos y must_haves) es un filtro: no tenerlo deja afuera y tenerlo no suma.
+ * Restan, y no son un peso más, para no inflar las que ya encajaban en parte.
+ * SUPUESTOS, a validar con el negocio: cuánto baja lo imprescindible sin dato y cada uno que falta para el ideal.
+ */
+const PENALIZACION_SIN_DATO = 6;
+const PENALIZACION_IDEAL = 10;
 const PENALIZACION_DESCARTE = 15;
 
 const plano = (t: string) =>
@@ -63,33 +70,25 @@ function calle(direccion: string) {
 
 type Estado = "si" | "no" | "duda";
 
+const siNoDuda = (v: boolean | null): Estado => (v === null ? "duda" : v ? "si" : "no");
+
 /** ¿La propiedad tiene esta característica? "duda" cuando el dato no está o no se puede saber. */
 export function tieneCaracteristica(p: Property, clave: string): Estado {
   switch (clave) {
     case "balcon":
-      return p.balcony ? "si" : "no";
+      return siNoDuda(p.balcony);
     case "planta_baja":
       return p.floor === null ? "duda" : p.floor === 0 ? "si" : "no";
     case "sobre_avenida":
-      return p.on_avenue ? "si" : "no";
+      return siNoDuda(p.on_avenue);
     case "luminoso":
       if (p.amenities.includes("luminoso")) return "si";
       return p.orientation && /^(norte|noreste|noroeste)$/i.test(p.orientation) ? "si" : "duda";
     case "silencioso":
       if (p.amenities.includes("silencioso")) return "si";
       return p.on_avenue ? "no" : "duda";
-    case "contrafrente":
-    case "a_refaccionar":
-    case "cochera":
-    case "patio":
-    case "terraza":
-    case "jardin":
-    case "ascensor":
-    case "pileta":
-    case "mascotas":
-      return p.amenities.includes(clave) ? "si" : "no";
     default:
-      // Algo que el agente escribió con sus palabras ("cerca del subte"): no lo podemos saber.
+      // Las amenities son lo que el aviso nombra: que falte una (cochera, patio, "cerca del subte") no es un no.
       return p.amenities.some((a) => plano(a) === plano(clave)) ? "si" : "duda";
   }
 }
@@ -100,6 +99,8 @@ function textoAmbientes(p: Property): string {
   if (p.property_type === "apartment") return `${p.rooms} ${p.rooms === 1 ? "ambiente" : "ambientes"}`;
   return `${p.rooms} ambientes`;
 }
+
+const plural = (n: number, uno: string) => `${n} ${n === 1 ? uno : `${uno}s`}`;
 
 function zonaDe(p: Property): string {
   if (!p.subzone) return p.neighborhood;
@@ -154,6 +155,13 @@ export function filtrar(
 
   if (ficha.rooms_min && p.rooms < ficha.rooms_min) return `Tiene ${p.rooms} ambientes y busca ${ficha.rooms_min} o más`;
   if (ficha.rooms_max && p.rooms > ficha.rooms_max) return `Tiene ${p.rooms} ambientes y busca hasta ${ficha.rooms_max}`;
+  if (ficha.bedrooms && p.bedrooms !== null && p.bedrooms < ficha.bedrooms) {
+    return `Tiene ${plural(p.bedrooms, "dormitorio")} y busca ${ficha.bedrooms} o más`;
+  }
+
+  for (const clave of ficha.must_haves) {
+    if (tieneCaracteristica(p, clave) === "no") return `No tiene ${etiquetaCaracteristica(clave).toLowerCase()}, y es imprescindible`;
+  }
 
   for (const clave of ficha.deal_breakers) {
     if (tieneCaracteristica(p, clave) === "si") return `${etiquetaCaracteristica(clave)}: no quiere`;
@@ -197,13 +205,15 @@ export function evaluar(
   const unconfirmed: string[] = [];
   let ganado = 0;
   let posible = 0;
+  let resta = 0;
   let cumple = 0;
   let total = 0;
 
-  // Zona y ambientes: una sola cosa para el agente ("3 ambientes en Palermo Soho").
+  // Zona, ambientes y dormitorios: una sola cosa para el agente ("3 ambientes en Palermo Soho").
   const hayZona = Boolean(ficha.neighborhood);
-  const hayAmbientes = Boolean(ficha.rooms_min || ficha.rooms_max || ficha.property_type);
-  if (hayZona || hayAmbientes) {
+  const hayAmbientes = Boolean(ficha.rooms_min || ficha.rooms_max || ficha.rooms_ideal || ficha.property_type);
+  const hayDormitorios = Boolean(ficha.bedrooms || ficha.bedrooms_ideal);
+  if (hayZona || hayAmbientes || hayDormitorios) {
     total += 1;
     let zonaTexto = zonaDe(p);
     if (hayZona) {
@@ -223,11 +233,25 @@ export function evaluar(
       posible += PESOS.ambientes;
       ganado += PESOS.ambientes;
     }
+    let dormitoriosBien = true;
+    if (ficha.rooms_ideal && p.rooms < ficha.rooms_ideal) {
+      resta += PENALIZACION_IDEAL * (ficha.rooms_ideal - p.rooms);
+      unmet.push(`Tiene ${plural(p.rooms, "ambiente")}; lo ideal serían ${ficha.rooms_ideal}`);
+    }
+    if (hayDormitorios && p.bedrooms === null) {
+      resta += PENALIZACION_SIN_DATO;
+      unconfirmed.push(`Dormitorios: a confirmar (${ficha.bedrooms ? `busca ${ficha.bedrooms} o más` : `lo ideal serían ${ficha.bedrooms_ideal}`})`);
+      dormitoriosBien = false;
+    } else if (ficha.bedrooms_ideal && p.bedrooms !== null && p.bedrooms < ficha.bedrooms_ideal) {
+      // Pasó el mínimo: encaja, pero no es lo ideal.
+      resta += PENALIZACION_IDEAL * (ficha.bedrooms_ideal - p.bedrooms);
+      unmet.push(`Tiene ${plural(p.bedrooms, "dormitorio")}; lo ideal serían ${ficha.bedrooms_ideal}`);
+    }
     const frase = `${textoAmbientes(p)} en ${zonaTexto}`;
     if (hayZona && !mismoBarrio(ficha.neighborhood, p.neighborhood)) unconfirmed.push(frase);
     else {
       met.push(frase);
-      cumple += 1;
+      if (dormitoriosBien) cumple += 1;
     }
   }
 
@@ -252,11 +276,23 @@ export function evaluar(
     }
   }
 
+  // Lo imprescindible: ya pasó el filtro, así que lo tiene o falta el dato.
+  for (const clave of ficha.must_haves) {
+    total += 1;
+    if (tieneCaracteristica(p, clave) === "si") {
+      cumple += 1;
+      met.push(frasePositiva(p, clave));
+    } else {
+      resta += PENALIZACION_SIN_DATO;
+      unconfirmed.push(`${etiquetaCaracteristica(clave)}: a confirmar (es imprescindible)`);
+    }
+  }
+
   // Lo que le importa.
-  if (ficha.must_haves.length) {
+  if (ficha.should_haves.length) {
     posible += PESOS.le_importa;
     let parcial = 0;
-    for (const clave of ficha.must_haves) {
+    for (const clave of ficha.should_haves) {
       total += 1;
       const estado = tieneCaracteristica(p, clave);
       if (estado === "si") {
@@ -270,7 +306,7 @@ export function evaluar(
         unmet.push(`No tiene ${etiquetaCaracteristica(clave).toLowerCase()}`);
       }
     }
-    ganado += PESOS.le_importa * (parcial / ficha.must_haves.length);
+    ganado += PESOS.le_importa * (parcial / ficha.should_haves.length);
   }
 
   // Lo que no quiere: ya pasó el filtro, así que se cumple (o queda a confirmar si falta el dato).
@@ -318,6 +354,7 @@ export function evaluar(
   }
 
   let score = posible ? (ganado / posible) * 100 : 50;
+  score -= resta;
 
   // Parecido con lo que descartó: baja el puntaje y lo dice.
   const parecido = parecidoADescarte(p, descartes);

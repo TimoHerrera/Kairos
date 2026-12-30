@@ -32,7 +32,8 @@
         "budget_tolerance_pct": 0,
         "financing": "preapproved_credit",
         "move_by": "2027-03-01",
-        "must_haves": [
+        "must_haves": [],
+        "should_haves": [
           "balcon",
           "luminoso"
         ],
@@ -79,7 +80,8 @@
         "budget_tolerance_pct": 5,
         "financing": "cash",
         "move_by": null,
-        "must_haves": [
+        "must_haves": [],
+        "should_haves": [
           "luminoso"
         ],
         "nice_to_haves": [
@@ -114,7 +116,8 @@
         "budget_tolerance_pct": 5,
         "financing": "undefined",
         "move_by": null,
-        "must_haves": [
+        "must_haves": [],
+        "should_haves": [
           "jardin"
         ],
         "nice_to_haves": [
@@ -149,6 +152,7 @@
         "financing": "preapproved_credit",
         "move_by": null,
         "must_haves": [],
+        "should_haves": [],
         "nice_to_haves": [
           "balcon"
         ],
@@ -177,7 +181,8 @@
         "budget_tolerance_pct": 5,
         "financing": "cash",
         "move_by": null,
-        "must_haves": [
+        "must_haves": [],
+        "should_haves": [
           "patio"
         ],
         "nice_to_haves": [

@@ -117,7 +117,15 @@ export function DetallePropiedad({ params }: { params: Promise<{ id: string }> }
               <Estado tipo="duda">A confirmar</Estado>
             )}
           </Dato>
-          <Dato etiqueta="Avenida">{p.on_avenue ? <Estado tipo="duda">Da a una avenida</Estado> : <Estado tipo="si">No da a avenida</Estado>}</Dato>
+          <Dato etiqueta="Avenida">
+            {p.on_avenue === null ? (
+              <Estado tipo="duda">A confirmar</Estado>
+            ) : p.on_avenue ? (
+              <Estado tipo="duda">Da a una avenida</Estado>
+            ) : (
+              <Estado tipo="si">No da a avenida</Estado>
+            )}
+          </Dato>
         </dl>
         {p.amenities.length ? (
           <div className="mt-3 flex flex-wrap gap-2">

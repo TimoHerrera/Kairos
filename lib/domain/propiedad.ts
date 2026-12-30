@@ -42,8 +42,9 @@ export type Borrador = {
   total_m2: string;
   floor: string;
   orientation: string;
-  balcony: boolean;
-  on_avenue: boolean;
+  /** null: no se sabe. */
+  balcony: boolean | null;
+  on_avenue: boolean | null;
   credit_eligible: NewProperty["credit_eligible"];
   amenities: string[];
   url: string;
@@ -65,8 +66,8 @@ export const BORRADOR_VACIO: Borrador = {
   total_m2: "",
   floor: "",
   orientation: "",
-  balcony: false,
-  on_avenue: false,
+  balcony: null,
+  on_avenue: null,
   credit_eligible: "unconfirmed",
   amenities: [],
   url: "",
@@ -95,8 +96,8 @@ export function avisoABorrador(a: AvisoExtraido, original: { texto: string; url:
     total_m2: texto(a.m2_totales),
     floor: a.piso === 0 ? "PB" : texto(a.piso),
     orientation: a.orientacion ?? "",
-    balcony: a.balcon ?? false,
-    on_avenue: a.sobre_avenida ?? false,
+    balcony: a.balcon,
+    on_avenue: a.sobre_avenida,
     credit_eligible: a.apto_credito ?? "unconfirmed",
     amenities: a.amenities,
     url: original.url ?? "",
@@ -177,7 +178,7 @@ export function borradorAPropiedad(
       floor,
       orientation: b.orientation.trim() || null,
       balcony: b.balcony,
-      on_avenue: b.on_avenue || /^av\.\s/i.test(b.address.trim().replace(/^(av|avda|avenida)\.?\s+/i, "Av. ")),
+      on_avenue: /^(av|avda|avenida)\.?\s/i.test(b.address.trim()) ? true : b.on_avenue,
       credit_eligible: b.credit_eligible,
       amenities: b.amenities,
       photos: [],

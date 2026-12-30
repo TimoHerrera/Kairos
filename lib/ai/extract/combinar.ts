@@ -59,9 +59,28 @@ export function combinarNota(ficha: Ficha, nota: NotaExtraida): { cambios: Cambi
     frases.push(`${ficha.rooms_min ? "Ahora busca" : "Busca"} ${texto}`);
   }
 
-  if (nota.dormitorios && nota.dormitorios !== ficha.bedrooms) {
-    cambios.bedrooms = nota.dormitorios;
-    frases.push(`Necesita ${nota.dormitorios} ${nota.dormitorios === 1 ? "dormitorio" : "dormitorios"}`);
+  if (nota.ambientes_ideal && nota.ambientes_ideal !== ficha.rooms_ideal) {
+    cambios.rooms_ideal = nota.ambientes_ideal;
+    // El ideal tiene que entrar en el rango que acepta.
+    const techo = cambios.rooms_max ?? ficha.rooms_max;
+    if (techo && techo < nota.ambientes_ideal) cambios.rooms_max = nota.ambientes_ideal;
+    frases.push(`Lo ideal: ${nota.ambientes_ideal} ambientes`);
+  } else if (!nota.ambientes_ideal && ficha.rooms_ideal && cambios.rooms_min) {
+    cambios.rooms_ideal = null;
+  }
+
+  const { dormitorios: minimo, dormitorios_ideal: ideal } = nota;
+  if (minimo || ideal) {
+    // "Lo ideal serían 3" sobre un mínimo de 3 (o más): ya no es un mínimo.
+    const min = minimo ?? (ideal && ficha.bedrooms && ideal <= ficha.bedrooms ? null : ficha.bedrooms);
+    const candidato = ideal ?? ficha.bedrooms_ideal;
+    const max = candidato && min && candidato <= min ? null : candidato;
+    if (min !== ficha.bedrooms) cambios.bedrooms = min;
+    if (max !== ficha.bedrooms_ideal) cambios.bedrooms_ideal = max;
+    if (min !== ficha.bedrooms || max !== ficha.bedrooms_ideal) {
+      if (max) frases.push(`Dormitorios: ${min ? `mínimo ${min}, ` : ""}ideal ${max}`);
+      else frases.push(`Necesita ${min} ${min === 1 ? "dormitorio" : "dormitorios"}`);
+    }
   }
 
   if (nota.barrio && plano(nota.barrio) !== plano(ficha.neighborhood ?? "")) {
@@ -102,29 +121,31 @@ export function combinarNota(ficha: Ficha, nota: NotaExtraida): { cambios: Cambi
     }
   }
 
-  // Listas de características: se suman; lo que pasa a "no quiere" sale de las otras.
-  const noQuiere = nota.no_quiere.map(claveCaracteristica);
-  const importa = nota.le_importa.map(claveCaracteristica).filter((c) => !noQuiere.includes(c));
-  const gustaria = nota.le_gustaria.map(claveCaracteristica).filter((c) => !noQuiere.includes(c) && !importa.includes(c));
-
+  // Listas de características: se suman. Una nota puede subir algo de nivel, pero no bajarlo
+  // (que ahora diga "quiere balcón" no borra que antes dijo "sí o sí"): eso se hace a mano en la ficha.
+  // Lo que pasa a "no quiere" sale de las otras, y al revés.
+  const noQuiere = [...new Set(nota.no_quiere.map(claveCaracteristica))];
+  const niveles = [
+    { campo: "must_haves", titulo: "Imprescindible", dice: nota.imprescindible },
+    { campo: "should_haves", titulo: "Le importa", dice: nota.le_importa },
+    { campo: "nice_to_haves", titulo: "Le gustaría", dice: nota.le_gustaria },
+  ] as const;
+  const pedidas: string[] = [];
+  const enNivelMasAlto: string[] = [];
+  for (const { campo, titulo, dice } of niveles) {
+    const claves = [...new Set(dice.map(claveCaracteristica))].filter((c) => !noQuiere.includes(c) && !pedidas.includes(c));
+    const nuevas = claves.filter((c) => !ficha[campo].includes(c) && !enNivelMasAlto.includes(c));
+    const quedan = ficha[campo].filter((c) => !noQuiere.includes(c) && !pedidas.includes(c));
+    if (nuevas.length || quedan.length < ficha[campo].length) cambios[campo] = [...quedan, ...nuevas];
+    if (nuevas.length) frases.push(`${titulo}: ${lista(nuevas)}`);
+    pedidas.push(...claves);
+    enNivelMasAlto.push(...quedan);
+  }
   const nuevosNoQuiere = noQuiere.filter((c) => !ficha.deal_breakers.includes(c));
-  const nuevosImporta = importa.filter((c) => !ficha.must_haves.includes(c));
-  const nuevosGustaria = gustaria.filter((c) => !ficha.nice_to_haves.includes(c) && !ficha.must_haves.includes(c));
-
-  if (nuevosImporta.length || noQuiere.some((c) => ficha.must_haves.includes(c))) {
-    cambios.must_haves = [...ficha.must_haves.filter((c) => !noQuiere.includes(c)), ...nuevosImporta];
+  const siguenSinQuerer = ficha.deal_breakers.filter((c) => !pedidas.includes(c));
+  if (nuevosNoQuiere.length || siguenSinQuerer.length < ficha.deal_breakers.length) {
+    cambios.deal_breakers = [...siguenSinQuerer, ...nuevosNoQuiere];
   }
-  if (nuevosGustaria.length || importa.some((c) => ficha.nice_to_haves.includes(c)) || noQuiere.some((c) => ficha.nice_to_haves.includes(c))) {
-    cambios.nice_to_haves = [
-      ...ficha.nice_to_haves.filter((c) => !noQuiere.includes(c) && !importa.includes(c)),
-      ...nuevosGustaria,
-    ];
-  }
-  if (nuevosNoQuiere.length || importa.some((c) => ficha.deal_breakers.includes(c))) {
-    cambios.deal_breakers = [...ficha.deal_breakers.filter((c) => !importa.includes(c)), ...nuevosNoQuiere];
-  }
-  if (nuevosImporta.length) frases.push(`Le importa: ${lista(nuevosImporta)}`);
-  if (nuevosGustaria.length) frases.push(`Le gustaría: ${lista(nuevosGustaria)}`);
   if (nuevosNoQuiere.length) frases.push(`No quiere: ${lista(nuevosNoQuiere)}`);
 
   return { cambios, frases };
@@ -159,7 +180,9 @@ export const FICHA_VACIA: Ficha = {
   property_type: null,
   rooms_min: null,
   rooms_max: null,
+  rooms_ideal: null,
   bedrooms: null,
+  bedrooms_ideal: null,
   neighborhood: null,
   subzones: [],
   currency: "USD",
@@ -168,6 +191,7 @@ export const FICHA_VACIA: Ficha = {
   financing: "undefined",
   move_by: null,
   must_haves: [],
+  should_haves: [],
   nice_to_haves: [],
   deal_breakers: [],
 };

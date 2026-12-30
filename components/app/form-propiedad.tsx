@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Campo } from "@/components/ui/campo";
-import { Casilla } from "@/components/ui/casilla";
 import { ChipBoton } from "@/components/ui/chip";
 import { Selector } from "@/components/ui/selector";
 import { DataError, type NewProperty, type Property } from "@/lib/data";
@@ -23,9 +22,20 @@ const DUDA: Record<string, string> = {
   precio: "el precio",
   ambientes: "los ambientes",
   piso: "el piso",
+  dormitorios: "los dormitorios",
+  balcon: "si tiene balcón",
+  sobre_avenida: "si da a una avenida",
   apto_credito: "si es apto crédito",
   operacion: "si es venta o alquiler",
 };
+
+const SI_NO = [
+  { valor: "", texto: "No sé" },
+  { valor: "si", texto: "Sí" },
+  { valor: "no", texto: "No" },
+];
+const aSiNo = (v: boolean | null) => (v === null ? "" : v ? "si" : "no");
+const deSiNo = (v: string) => (v === "" ? null : v === "si");
 
 // Las que ya tienen su propio campo no van como amenity.
 const AMENITIES = Object.entries(CARACTERISTICAS).filter(([c]) => !["balcon", "planta_baja", "sobre_avenida"].includes(c));
@@ -137,14 +147,11 @@ export function FormPropiedad({
           aria-description={APTO_CREDITO[b.credit_eligible]}
         />
       </div>
-      <div>
-        <Casilla checked={b.balcony} onChange={(v) => cambiar("balcony", v)}>
-          Tiene balcón
-        </Casilla>
-        <Casilla checked={b.on_avenue} onChange={(v) => cambiar("on_avenue", v)} ayuda="Se marca sola si la dirección empieza con Av.">
-          Da a una avenida
-        </Casilla>
+      <div className="grid grid-cols-2 gap-3">
+        <Selector etiqueta="Balcón" value={aSiNo(b.balcony)} onChange={(e) => cambiar("balcony", deSiNo(e.target.value))} opciones={SI_NO} />
+        <Selector etiqueta="Da a avenida" value={aSiNo(b.on_avenue)} onChange={(e) => cambiar("on_avenue", deSiNo(e.target.value))} opciones={SI_NO} />
       </div>
+      <p className="text-pie text-texto-suave">Si la dirección empieza con Av., se guarda como avenida.</p>
       <div>
         <p className="mb-2 text-[14px] leading-5 font-semibold text-tinta">Características</p>
         <div className="flex flex-wrap gap-2">

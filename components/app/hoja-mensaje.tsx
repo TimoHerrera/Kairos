@@ -33,7 +33,7 @@ export function pedidoDeMensaje(m: MatchWithRefs, deal_breakers: string[], tono:
       zona,
       piso: p.floor,
       balcon: p.balcony,
-      luminoso: tieneCaracteristica(p, "luminoso") === "si",
+      luminoso: tieneCaracteristica(p, "luminoso") === "si" ? true : null,
       orientacion: p.orientation,
       precio: formatMonto(p.price, p.currency),
       url: p.url,

@@ -204,7 +204,30 @@ describe("clientes", () => {
     const despues = await ds.buyers.updateCriteria(martina.id, { budget_max: 185000 });
     expect(despues.budget_max).toBe(185000);
     expect(despues.neighborhood).toBe("Palermo");
-    expect(despues.must_haves).toEqual(["balcon", "luminoso"]);
+    expect(despues.should_haves).toEqual(["balcon", "luminoso"]);
+  });
+});
+
+describe("fichas guardadas antes de los tres niveles", () => {
+  it("lo que le importaba sigue siendo importante, no pasa a descartar", async () => {
+    const guardado = new Map<string, string>();
+    const storage = { getItem: (k: string) => guardado.get(k) ?? null, setItem: (k: string, v: string) => void guardado.set(k, v), removeItem: (k: string) => void guardado.delete(k) };
+    const antes = createMockDataSource({ storage });
+    await antes.auth.signInDemo();
+    const martina = (await antes.buyers.list())[0];
+    for (const [k, v] of guardado) {
+      const db = JSON.parse(v);
+      if (!db.buyer_criteria) continue;
+      for (const c of db.buyer_criteria) {
+        c.must_haves = c.should_haves;
+        delete c.should_haves;
+        delete c.bedrooms_ideal;
+        delete c.rooms_ideal;
+      }
+      guardado.set(k, JSON.stringify(db));
+    }
+    const ficha = await createMockDataSource({ storage }).buyers.getCriteria(martina.id);
+    expect(ficha).toMatchObject({ must_haves: [], should_haves: ["balcon", "luminoso"], bedrooms_ideal: null, rooms_ideal: null });
   });
 });
 

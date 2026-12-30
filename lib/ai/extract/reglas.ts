@@ -57,7 +57,46 @@ export const CARACTERISTICAS_RE: Array<[string, RegExp]> = [
 
 const NEGACION = /\b(no quiere|no le gusta|no acepta|nada de|nada que|odia|ni loco|evitar|no puede ser)\b/;
 const DESCARTE = /descart|no le gusto|no le convenci|lo bocho|lo rechaz/;
-const OPCIONAL = /\b(estaria bueno|si tiene|ideal(mente)?|le gustaria|seria un plus|suma)\b/;
+
+/** Cómo dice el agente cada nivel. El orden importa: gana el primero que aparece en la lista. */
+const NIVELES: Array<["imprescindible" | "le_importa" | "le_gustaria", RegExp]> = [
+  ["imprescindible", /\b(si o si|imprescindibles?|excluyentes?|indispensables?|fundamental(es)?|no negociables?|innegociables?|no puede faltar|necesitan?)\b/],
+  ["le_gustaria", /\b(estaria bueno|si tiene|le gustaria|les gustaria|seria un plus|suma)\b/],
+  ["le_importa", /\b(ideal(mente)?|prefieren?|busca|buscan|quiere|quieren|tenga|sea|importa)\b/],
+];
+const nivelDe = (t: string) => NIVELES.find(([, re]) => re.test(t))?.[0] ?? null;
+
+const N = "(\\d|un|una|dos|tres|cuatro|cinco|seis)";
+const MINIMO = /\b(minimo|al menos|por lo menos|si o si)\b/;
+const IDEAL = /\b(ideal(mente)?|prefieren?|preferentemente|mejor|estaria bueno|les? gustaria)\b/;
+/** Lo que puede acompañar a un número suelto: "2 como mínimo", "si son 3, mejor". */
+const RELLENO = /\b(pero|aunque|con|al menos|por lo menos|como|de|minimo|lo|ideal(mente)?|es|son|seria|serian|fueran|si|mejor|prefieren?|preferentemente|tener|que|tenga|estaria bueno|les? gustaria)\b/g;
+
+/**
+ * "Lo ideal es tener 3 dormitorios, 2 como mínimo" → mínimo 2, ideal 3.
+ * Frase por frase: el número va con el sustantivo, o suelto si la frase anterior lo nombró.
+ */
+function cantidades(t: string, sustantivo: string): { minimo: number | null; ideal: number | null } {
+  const con = new RegExp(`\\b${N}(?:\\s+(?:a|o)\\s+${N})?\\s+(?:${sustantivo})\\b`);
+  const suelto = new RegExp(`^${N}$`);
+  let minimo: number | null = null;
+  let ideal: number | null = null;
+  let veniaHablando = false;
+  const frases = t.replace(new RegExp(`entre\\s+${N}\\s+y\\s+${N}`, "g"), "$1 a $2").split(/[.,;:]\s*|\s+(?:y|pero|aunque)\s+/);
+  for (const frase of frases.filter((f) => f.trim())) {
+    const esMinimo = MINIMO.test(frase);
+    const esIdeal = !esMinimo && IDEAL.test(frase);
+    const nombrado = frase.match(con);
+    const solo: RegExpMatchArray | null = !nombrado && veniaHablando && (esMinimo || esIdeal) ? frase.replace(RELLENO, " ").trim().match(suelto) : null;
+    const n: RegExpMatchArray | null = nombrado ?? solo;
+    // Una frase que habla de otra cosa corta el hilo.
+    veniaHablando = Boolean(n);
+    if (!n) continue;
+    if (esIdeal) ideal ??= num(n[1]);
+    else if (esMinimo || minimo === null) minimo = num(n[1]);
+  }
+  return { minimo, ideal: ideal !== null && minimo !== null && ideal <= minimo ? null : ideal };
+}
 
 function capitalizar(t: string) {
   const s = t.trim();
@@ -153,12 +192,20 @@ export function extraerConReglas(texto: string, ahora: Date = new Date()): NotaE
     nota.ambientes_min = num(rango[1]);
     nota.ambientes_max = num(rango[2]);
   } else if (ambientes) {
-    nota.ambientes_min = nota.ambientes_max = num(ambientes[1]);
+    const { minimo, ideal } = cantidades(t, "amb(?:iente)?s?");
+    if (ideal) {
+      nota.ambientes_min = minimo;
+      nota.ambientes_max = minimo && ideal;
+      nota.ambientes_ideal = ideal;
+    } else {
+      nota.ambientes_min = nota.ambientes_max = minimo ?? num(ambientes[1]);
+    }
   }
-  if (nota.ambientes_min && !nota.tipo) nota.tipo = "apartment";
+  if ((nota.ambientes_min || nota.ambientes_ideal) && !nota.tipo) nota.tipo = "apartment";
 
-  const dorm = t.match(/\b(\d|un|dos|tres|cuatro)\s+(?:dormitorios?|cuartos?|habitaciones?)\b/);
-  if (dorm) nota.dormitorios = num(dorm[1]);
+  const dormitorios = cantidades(t, "dormitorios?|cuartos?|habitaciones|habitacion");
+  nota.dormitorios = dormitorios.minimo;
+  nota.dormitorios_ideal = dormitorios.ideal;
 
   for (const [sub, barrio] of Object.entries(SUBZONAS)) {
     const p = plano(sub);
@@ -216,15 +263,24 @@ export function extraerConReglas(texto: string, ahora: Date = new Date()): NotaE
       ultimaPropiedad = propiedad;
     }
 
-    for (const clave of caracteristicas) {
-      if (negativa) agregar(nota.no_quiere, clave);
-      else if (OPCIONAL.test(o)) agregar(nota.le_gustaria, clave);
-      else if (/\b(busca|buscan|quiere|quieren|tenga|necesita|necesitan|sea|importa|si o si)\b/.test(o)) agregar(nota.le_importa, clave);
+    if (negativa) {
+      for (const clave of caracteristicas) agregar(nota.no_quiere, clave);
+      continue;
+    }
+    // Cada parte de la oración tiene su nivel; si no lo dice, sigue el de la anterior ("quiere balcón y cochera").
+    const partes = o.split(/[,;:]\s*|\s+(?:y|pero|aunque)\s+/);
+    let nivel = partes.map(nivelDe).find(Boolean) ?? null;
+    for (const parte of partes) {
+      nivel = nivelDe(parte) ?? nivel;
+      if (!nivel) break;
+      for (const [clave, re] of CARACTERISTICAS_RE) if (re.test(parte)) agregar(nota[nivel], clave);
     }
   }
 
   // Lo que no quiere no puede estar también en lo que quiere.
-  nota.le_importa = nota.le_importa.filter((c) => !nota.no_quiere.includes(c));
-  nota.le_gustaria = nota.le_gustaria.filter((c) => !nota.no_quiere.includes(c) && !nota.le_importa.includes(c));
+  // Y cada cosa queda en un solo nivel: el más alto.
+  nota.imprescindible = nota.imprescindible.filter((c) => !nota.no_quiere.includes(c));
+  nota.le_importa = nota.le_importa.filter((c) => ![...nota.no_quiere, ...nota.imprescindible].includes(c));
+  nota.le_gustaria = nota.le_gustaria.filter((c) => ![...nota.no_quiere, ...nota.imprescindible, ...nota.le_importa].includes(c));
   return nota;
 }
