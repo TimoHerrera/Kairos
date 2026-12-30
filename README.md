@@ -43,6 +43,8 @@ Con los valores por defecto de `.env.example` (todo en `mock`) la app funciona e
 | `npm run typecheck` | TypeScript sin emitir |
 | `npm test` | Tests unitarios con Vitest |
 | `npm run e2e` | Tests E2E con Playwright: arma un build y prueba el flujo completo a tamaño de teléfono |
+| `npm run eval:notas` | Mide cuánto acierta Claude al pasar notas inventadas a la ficha. **Es pago** y necesita `ANTHROPIC_API_KEY` en `.env.local`. Ver [evals/notas](evals/notas/README.md) |
+| `npm run eval:notas:reglas` | Lo mismo con el lector por reglas, gratis y sin clave |
 | `npm run vapid` | Genera las claves para los avisos push |
 | `npm run seed:sql` | Regenera `supabase/seed.sql` desde los datos de demo |
 

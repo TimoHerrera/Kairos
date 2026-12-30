@@ -9,5 +9,5 @@ export default defineConfig({
       "server-only": fileURLToPath(new URL("./tests/server-only.ts", import.meta.url)),
     },
   },
-  test: { environment: "node", include: ["lib/**/*.test.ts"], exclude: ["e2e/**", "node_modules/**"] },
+  test: { environment: "node", include: ["lib/**/*.test.ts", "evals/**/*.test.ts"], exclude: ["e2e/**", "node_modules/**"] },
 });

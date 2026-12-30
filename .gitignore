@@ -54,3 +54,6 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 /blob-report/
+
+# resultados de los evals
+/evals/**/resultados/
