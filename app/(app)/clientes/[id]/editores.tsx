@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Campo } from "@/components/ui/campo";
@@ -18,7 +19,9 @@ import {
   type PropertyType,
 } from "@/lib/data";
 import { direccionPropiedad } from "@/components/app/filas";
+import { cn } from "@/lib/cn";
 import { CARACTERISTICAS, ESTADO_CLIENTE, FINANCIACION, OPERACION, TIPO_PROPIEDAD } from "@/lib/domain/labels";
+import { NIVELES, moverCaracteristica, type Nivel } from "@/lib/domain/prioridades";
 import { formatNumero } from "@/lib/format";
 import { normalizarTelefono } from "@/lib/format/telefono";
 
@@ -340,6 +343,67 @@ export function AgregarCaracteristica({
       ) : null}
       <Campo etiqueta="Otra, con sus palabras" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Cerca del subte" />
     </Formulario>
+  );
+}
+
+const OPCIONES_NIVEL: Record<Nivel, { titulo: string; explica: string }> = {
+  must_haves: { titulo: "Imprescindible", explica: "Si la propiedad no lo tiene, queda afuera." },
+  should_haves: { titulo: "Le importa", explica: "Si no lo tiene, encaja bastante menos." },
+  nice_to_haves: { titulo: "Le gustaría", explica: "Si lo tiene, suma un poco." },
+  deal_breakers: { titulo: "No quiere", explica: "Si la propiedad lo tiene, queda afuera." },
+};
+
+/** Cambia cuánto le importa una característica. Se guarda al tocar la opción. */
+export function CambiarPrioridad({
+  ficha,
+  clave,
+  guardar,
+  onCerrar,
+}: {
+  ficha: BuyerCriteria;
+  clave: string;
+  guardar: Guardar;
+  onCerrar: () => void;
+}) {
+  const g = useGuardar(onCerrar);
+
+  function elegir(nivel: Nivel) {
+    const cambios = moverCaracteristica(ficha, clave, nivel);
+    if (!Object.keys(cambios).length) return onCerrar();
+    g.correr(() => guardar(cambios));
+  }
+
+  return (
+    <div className="space-y-2">
+      {NIVELES.map((nivel) => {
+        const actual = ficha[nivel].includes(clave);
+        const { titulo, explica } = OPCIONES_NIVEL[nivel];
+        return (
+          <button
+            key={nivel}
+            type="button"
+            aria-pressed={actual}
+            disabled={g.guardando}
+            onClick={() => elegir(nivel)}
+            className={cn(
+              "flex min-h-14 w-full items-center gap-3 rounded-md border px-4 py-2.5 text-left disabled:opacity-60",
+              actual ? "border-acento bg-superficie-tinte" : "border-linea-control hover:bg-superficie-tinte",
+            )}
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] leading-[21px] font-semibold text-tinta">{titulo}</span>
+              <span className="block text-[13px] leading-[18px] text-texto-suave">{explica}</span>
+            </span>
+            {actual ? <Check size={20} strokeWidth={2} aria-hidden="true" className="shrink-0 text-acento" /> : null}
+          </button>
+        );
+      })}
+      {g.error ? (
+        <p role="alert" className="text-cuerpo-s text-error">
+          {g.error}
+        </p>
+      ) : null}
+    </div>
   );
 }
 

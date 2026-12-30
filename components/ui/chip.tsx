@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
@@ -78,6 +79,39 @@ export function ChipEditable({
         </svg>
       </button>
     </span>
+  );
+}
+
+/** Chip que abre opciones al tocarlo. La flecha avisa que hay algo para elegir. */
+export function ChipOpciones({
+  variante = "busca",
+  icono,
+  onClick,
+  accion,
+  children,
+}: {
+  variante?: VarianteChip;
+  icono?: ReactNode;
+  onClick: () => void;
+  /** Qué hace al tocarlo, para lectores de pantalla: "cambiar cuánto le importa". */
+  accion: string;
+  children: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-haspopup="dialog"
+      aria-label={`${children}: ${accion}`}
+      className={cn(
+        "relative inline-flex h-9 max-w-full items-center gap-1 rounded-full pr-2.5 pl-3 text-[13px] leading-4 font-semibold after:absolute after:-inset-y-1 after:inset-x-0 hover:opacity-85",
+        variantes[variante],
+      )}
+    >
+      {icono}
+      <span className="truncate">{children}</span>
+      <ChevronDown size={14} strokeWidth={2.25} aria-hidden="true" className="shrink-0" />
+    </button>
   );
 }
 

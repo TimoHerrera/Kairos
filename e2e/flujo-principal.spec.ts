@@ -180,3 +180,26 @@ test("lo ideal y lo mínimo de una nota quedan separados en la ficha", async ({ 
   await expect(page.getByLabel("Dormitorios, mínimo")).toHaveValue("2");
   await expect(page.getByLabel("Dormitorios, ideal")).toHaveValue("3");
 });
+
+test("la prioridad de una característica se cambia tocándola en la ficha", async ({ page }) => {
+  await entrarALaDemo(page);
+  await page.getByRole("link", { name: "Clientes", exact: true }).filter({ visible: true }).click();
+  await page.locator('a[href^="/clientes/"]').filter({ hasText: "Martina Gómez", visible: true }).click();
+  const lista = (nombre: string) => page.getByRole("region", { name: nombre, exact: true });
+  await expect(lista("Le importa")).toContainText("Balcón");
+
+  await lista("Le importa").getByRole("button", { name: /^Balcón/ }).click();
+  const hoja = page.getByRole("dialog", { name: "Balcón: ¿cuánto le importa?" });
+  await expect(hoja.getByRole("button", { name: /^Le importa/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(hoja).not.toContainText(/must|should|could/i);
+  await hoja.getByRole("button", { name: /^Imprescindible/ }).click();
+
+  await expect(hoja).toBeHidden();
+  await expect(lista("Imprescindible")).toContainText("Balcón");
+  await expect(lista("Le importa")).not.toContainText("Balcón");
+
+  // Queda guardado al volver a entrar.
+  await page.reload();
+  await expect(lista("Imprescindible")).toContainText("Balcón");
+  await expect(lista("Le importa")).not.toContainText("Balcón");
+});
