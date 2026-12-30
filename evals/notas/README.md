@@ -21,6 +21,7 @@ Para Claude hace falta `ANTHROPIC_API_KEY` en `.env.local`, que no se sube al re
 
 - "Busca con", "quiere", "pidió" son should. "Sí o sí", "excluyente" y parecidas son must.
 - Una cantidad sin aclaración ("quiere 3 dormitorios") es un mínimo.
+- En una compra, un monto sin moneda son dólares.
 
 ## Sumar un caso
 
