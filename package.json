@@ -8,6 +8,8 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "vitest run",
+    "eval:notas": "vitest run --config evals/vitest.config.mts",
+    "eval:notas:reglas": "vitest run --config evals/vitest.config.mts --mode reglas",
     "typecheck": "tsc --noEmit",
     "seed:sql": "node scripts/gen-seed-sql.mjs",
     "vapid": "node scripts/vapid.mjs",
