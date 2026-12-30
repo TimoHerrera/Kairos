@@ -41,12 +41,27 @@ describe("dormitorios", () => {
     });
   });
 
-  it("si le falta uno, baja el puntaje y lo dice", () => {
-    const justo = encaja({ ...martina, bedrooms: 2 }, { ...gorriti, bedrooms: 2 });
-    const falta = encaja({ ...martina, bedrooms: 3 }, { ...gorriti, bedrooms: 2 });
-    expect(falta.score).toBeLessThan(justo.score - 10);
-    expect(falta.reasons.unmet).toContain("Tiene 2 dormitorios y busca 3 o más");
-    expect([falta.cumple, falta.total]).toEqual([justo.cumple - 1, justo.total]);
+  it("cualquier faltante contra el mínimo queda afuera", () => {
+    expect(evaluar({ ...martina, bedrooms: 3 }, { ...gorriti, bedrooms: 2 }, [])).toEqual({
+      encaja: false,
+      motivo: "Tiene 2 dormitorios y busca 3 o más",
+    });
+  });
+
+  it("mínimo 2, ideal 3: con 2 encaja pero baja y lo dice; con 3 no baja; con 1 queda afuera", () => {
+    const ficha = { ...martina, bedrooms: 2, bedrooms_ideal: 3 };
+    const dos = encaja(ficha, { ...gorriti, bedrooms: 2 });
+    const tres = encaja(ficha, { ...gorriti, bedrooms: 3 });
+    expect(dos.score).toBe(tres.score - 10);
+    expect(dos.reasons.unmet).toEqual(["Tiene 2 dormitorios; lo ideal serían 3"]);
+    expect(tres.reasons.unmet).toEqual([]);
+    expect(evaluar(ficha, { ...gorriti, bedrooms: 1 }, []).encaja).toBe(false);
+  });
+
+  it("con los ambientes, lo mismo", () => {
+    const ficha = { ...martina, rooms_min: 3, rooms_max: 4, rooms_ideal: 4 };
+    expect(encaja(ficha, { ...gorriti, rooms: 3 }).reasons.unmet).toEqual(["Tiene 3 ambientes; lo ideal serían 4"]);
+    expect(encaja(ficha, { ...gorriti, rooms: 4 }).reasons.unmet).toEqual([]);
   });
 
   it("si tiene más de los que busca, cumple", () => {
@@ -61,6 +76,27 @@ describe("dormitorios", () => {
     expect(duda.reasons.unconfirmed).toContain("Dormitorios: a confirmar (busca 2 o más)");
     expect(duda.reasons.unmet).toEqual([]);
     expect(duda.cumple).toBe(justo.cumple - 1);
+  });
+});
+
+describe("características por nivel", () => {
+  const con = (balcony: boolean | null) => ({ ...gorriti, balcony });
+  const imprescindible = { ...martina, must_haves: ["balcon"], should_haves: [] };
+
+  it("imprescindible: si no lo tiene, queda afuera", () => {
+    expect(evaluar(imprescindible, con(false), [])).toEqual({ encaja: false, motivo: "No tiene balcón, y es imprescindible" });
+    expect(encaja(imprescindible, con(true)).reasons.met).toContain("Tiene balcón");
+  });
+  it("imprescindible y sin dato: no descarta, queda a confirmar y baja", () => {
+    const duda = encaja(imprescindible, con(null));
+    expect(duda.reasons.unconfirmed).toContain("Balcón: a confirmar (es imprescindible)");
+    expect(duda.score).toBe(encaja(imprescindible, con(true)).score - 6);
+  });
+  it("importante pesa más que opcional, y ninguno descarta", () => {
+    const base = { ...martina, must_haves: [], should_haves: [], nice_to_haves: [] };
+    const importante = encaja({ ...base, should_haves: ["balcon"] }, con(false)).score;
+    const opcional = encaja({ ...base, nice_to_haves: ["balcon"] }, con(false)).score;
+    expect(importante).toBeLessThan(opcional);
   });
 });
 
@@ -89,7 +125,7 @@ describe("lo que el aviso no dice", () => {
 
   it("una característica que no figura no es un no", () => {
     const p = { ...gorriti, amenities: [] };
-    const r = encaja({ ...martina, must_haves: ["cochera"], deal_breakers: ["a_refaccionar"] }, p);
+    const r = encaja({ ...martina, should_haves: ["cochera"], deal_breakers: ["a_refaccionar"] }, p);
     expect(r.reasons.unconfirmed).toEqual(expect.arrayContaining(["Cochera: a confirmar", "A refaccionar: a confirmar"]));
     expect(r.reasons.unmet).toEqual([]);
   });

@@ -114,7 +114,7 @@ describe("puntaje y explicación", () => {
   });
 
   it("un pedido con sus palabras queda a confirmar, no como un no", () => {
-    const r = evaluar({ ...ficha("Martina"), must_haves: ["Cerca del subte"] }, prop("Gorriti 4800"), []);
+    const r = evaluar({ ...ficha("Martina"), should_haves: ["Cerca del subte"] }, prop("Gorriti 4800"), []);
     if (!r.encaja) throw new Error(r.motivo);
     expect(r.reasons.unconfirmed).toContain("Cerca del subte: a confirmar");
     expect(r.reasons.unmet).toEqual([]);

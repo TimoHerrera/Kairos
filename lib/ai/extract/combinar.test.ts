@@ -15,7 +15,7 @@ const fichaMartina = {
   budget_max: 180000,
   financing: "preapproved_credit" as const,
   move_by: "2027-03-01",
-  must_haves: ["balcon", "luminoso"],
+  should_haves: ["balcon", "luminoso"],
   deal_breakers: ["planta_baja", "sobre_avenida"],
 };
 
@@ -25,7 +25,7 @@ describe("combinar una nota con la ficha", () => {
       fichaMartina,
       nota({ presupuesto_max: 185000, moneda: "USD", le_importa: ["cochera"] }),
     );
-    expect(cambios).toEqual({ budget_max: 185000, must_haves: ["balcon", "luminoso", "cochera"] });
+    expect(cambios).toEqual({ budget_max: 185000, should_haves: ["balcon", "luminoso", "cochera"] });
     expect(frases).toEqual(["Subió el tope a USD 185.000", "Le importa: cochera"]);
   });
 
@@ -70,7 +70,7 @@ describe("combinar una nota con la ficha", () => {
       budget_max: 150000,
       financing: "cash",
       move_by: "2027-06-01",
-      must_haves: ["balcon"],
+      should_haves: ["balcon"],
       deal_breakers: ["sobre_avenida"],
     });
     expect(frases).toEqual([
@@ -86,7 +86,7 @@ describe("combinar una nota con la ficha", () => {
 
   it("si algo pasa a 'no quiere', sale de 'le importa'", () => {
     const { cambios, frases } = combinarNota(fichaMartina, nota({ no_quiere: ["luminoso"] }));
-    expect(cambios.must_haves).toEqual(["balcon"]);
+    expect(cambios.should_haves).toEqual(["balcon"]);
     expect(cambios.deal_breakers).toEqual(["planta_baja", "sobre_avenida", "luminoso"]);
     expect(frases).toEqual(["No quiere: luminoso"]);
   });

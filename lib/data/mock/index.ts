@@ -77,6 +77,12 @@ const AGENT_TABLES = [
   "push_subscriptions",
 ] as const;
 
+/** Las fichas guardadas antes de los tres niveles tenían "le importa" en must_haves: sigue siendo importante. */
+function conNiveles(c: BuyerCriteria): BuyerCriteria {
+  if (c.should_haves) return c;
+  return { ...c, must_haves: [], should_haves: c.must_haves, rooms_ideal: null, bedrooms_ideal: null };
+}
+
 function defaultNewId(): Id {
   return globalThis.crypto.randomUUID();
 }
@@ -95,7 +101,8 @@ export function createMockDataSource(
     try {
       const crudo = storage.getItem(DB_KEY);
       if (!crudo) return emptyDb();
-      return { ...emptyDb(), ...(JSON.parse(crudo) as Partial<Db>) };
+      const db = { ...emptyDb(), ...(JSON.parse(crudo) as Partial<Db>) };
+      return { ...db, buyer_criteria: db.buyer_criteria.map(conNiveles) };
     } catch {
       return emptyDb();
     }
@@ -189,7 +196,9 @@ export function createMockDataSource(
       property_type: null,
       rooms_min: null,
       rooms_max: null,
+      rooms_ideal: null,
       bedrooms: null,
+      bedrooms_ideal: null,
       neighborhood: null,
       subzones: [],
       currency: "USD",
@@ -198,6 +207,7 @@ export function createMockDataSource(
       financing: "undefined",
       move_by: null,
       must_haves: [],
+      should_haves: [],
       nice_to_haves: [],
       deal_breakers: [],
       source_note_id: null,

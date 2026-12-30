@@ -320,10 +320,10 @@ begin
   returning id into v_note;
   insert into public.buyer_criteria (buyer_id, agent_id, operation, property_type, rooms_min, rooms_max, bedrooms,
     neighborhood, subzones, currency, budget_max, budget_tolerance_pct, financing, move_by,
-    must_haves, nice_to_haves, deal_breakers, source_note_id, updated_at)
+    must_haves, should_haves, nice_to_haves, deal_breakers, source_note_id, updated_at)
   values (v_buyer, p_agent, 'buy', 'apartment', 3, 3, 2,
     'Palermo', array['Soho', 'Hollywood', 'Chico']::text[], 'USD', 180000, 0, 'preapproved_credit', '2027-03-01',
-    array['balcon', 'luminoso']::text[], '{}'::text[], array['planta_baja', 'sobre_avenida']::text[], v_note, v_contacto);
+    '{}'::text[], array['balcon', 'luminoso']::text[], '{}'::text[], array['planta_baja', 'sobre_avenida']::text[], v_note, v_contacto);
   insert into public.discards (agent_id, buyer_id, property_id, reason, created_at)
   values (p_agent, v_buyer, (select id from _prop where clave = 'santa_fe_3900'), 'Muy ruidosa, da a la avenida', v_contacto);
   insert into public.discards (agent_id, buyer_id, property_id, reason, created_at)
@@ -337,10 +337,10 @@ begin
   v_note := null;
   insert into public.buyer_criteria (buyer_id, agent_id, operation, property_type, rooms_min, rooms_max, bedrooms,
     neighborhood, subzones, currency, budget_max, budget_tolerance_pct, financing, move_by,
-    must_haves, nice_to_haves, deal_breakers, source_note_id, updated_at)
+    must_haves, should_haves, nice_to_haves, deal_breakers, source_note_id, updated_at)
   values (v_buyer, p_agent, 'buy', 'apartment', 2, 2, 1,
     'Villa Crespo', '{}'::text[], 'USD', 125000, 5, 'cash', null,
-    array['luminoso']::text[], array['balcon']::text[], array['a_refaccionar']::text[], v_note, v_contacto);
+    '{}'::text[], array['luminoso']::text[], array['balcon']::text[], array['a_refaccionar']::text[], v_note, v_contacto);
 
   v_contacto := v_ahora - interval '12 days' - interval '5 minutes';
   insert into public.buyers (agent_id, name, phone, email, status, last_contact_at, summary, created_at)
@@ -350,10 +350,10 @@ begin
   v_note := null;
   insert into public.buyer_criteria (buyer_id, agent_id, operation, property_type, rooms_min, rooms_max, bedrooms,
     neighborhood, subzones, currency, budget_max, budget_tolerance_pct, financing, move_by,
-    must_haves, nice_to_haves, deal_breakers, source_note_id, updated_at)
+    must_haves, should_haves, nice_to_haves, deal_breakers, source_note_id, updated_at)
   values (v_buyer, p_agent, 'buy', 'house', 4, 6, 3,
     'Belgrano', array['Belgrano R']::text[], 'USD', 420000, 5, 'undefined', null,
-    array['jardin']::text[], array['cochera', 'pileta']::text[], array['sobre_avenida']::text[], v_note, v_contacto);
+    '{}'::text[], array['jardin']::text[], array['cochera', 'pileta']::text[], array['sobre_avenida']::text[], v_note, v_contacto);
 
   v_contacto := v_ahora - interval '125 days' - interval '5 minutes';
   insert into public.buyers (agent_id, name, phone, email, status, last_contact_at, summary, created_at)
@@ -363,10 +363,10 @@ begin
   v_note := null;
   insert into public.buyer_criteria (buyer_id, agent_id, operation, property_type, rooms_min, rooms_max, bedrooms,
     neighborhood, subzones, currency, budget_max, budget_tolerance_pct, financing, move_by,
-    must_haves, nice_to_haves, deal_breakers, source_note_id, updated_at)
+    must_haves, should_haves, nice_to_haves, deal_breakers, source_note_id, updated_at)
   values (v_buyer, p_agent, 'buy', 'apartment', 2, 2, 1,
     'Caballito', '{}'::text[], 'USD', 110000, 0, 'preapproved_credit', null,
-    '{}'::text[], array['balcon']::text[], '{}'::text[], v_note, v_contacto);
+    '{}'::text[], '{}'::text[], array['balcon']::text[], '{}'::text[], v_note, v_contacto);
 
   v_contacto := v_ahora - interval '98 days' - interval '5 minutes';
   insert into public.buyers (agent_id, name, phone, email, status, last_contact_at, summary, created_at)
@@ -376,10 +376,10 @@ begin
   v_note := null;
   insert into public.buyer_criteria (buyer_id, agent_id, operation, property_type, rooms_min, rooms_max, bedrooms,
     neighborhood, subzones, currency, budget_max, budget_tolerance_pct, financing, move_by,
-    must_haves, nice_to_haves, deal_breakers, source_note_id, updated_at)
+    must_haves, should_haves, nice_to_haves, deal_breakers, source_note_id, updated_at)
   values (v_buyer, p_agent, 'buy', 'ph', 3, 4, 2,
     'Colegiales', '{}'::text[], 'USD', 210000, 5, 'cash', null,
-    array['patio']::text[], array['terraza']::text[], '{}'::text[], v_note, v_contacto);
+    '{}'::text[], array['patio']::text[], array['terraza']::text[], '{}'::text[], v_note, v_contacto);
 
   -- Oportunidades
   insert into public.matches (agent_id, buyer_id, property_id, score, reasons, status, notified_at, sent_at, created_at)

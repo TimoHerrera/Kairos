@@ -78,10 +78,10 @@ for (const b of demo.buyers) {
   }
   l.push(`  insert into public.buyer_criteria (buyer_id, agent_id, operation, property_type, rooms_min, rooms_max, bedrooms,
     neighborhood, subzones, currency, budget_max, budget_tolerance_pct, financing, move_by,
-    must_haves, nice_to_haves, deal_breakers, source_note_id, updated_at)
+    must_haves, should_haves, nice_to_haves, deal_breakers, source_note_id, updated_at)
   values (v_buyer, p_agent, ${q(c.operation)}, ${q(c.property_type)}, ${c.rooms_min ?? "null"}, ${c.rooms_max ?? "null"}, ${c.bedrooms ?? "null"},
     ${q(c.neighborhood)}, ${arr(c.subzones)}, ${q(c.currency)}, ${c.budget_max ?? "null"}, ${c.budget_tolerance_pct}, ${q(c.financing)}, ${q(c.move_by)},
-    ${arr(c.must_haves)}, ${arr(c.nice_to_haves)}, ${arr(c.deal_breakers)}, v_note, v_contacto);`);
+    ${arr(c.must_haves)}, ${arr(c.should_haves)}, ${arr(c.nice_to_haves)}, ${arr(c.deal_breakers)}, v_note, v_contacto);`);
   for (const d of b.discards) {
     l.push(`  insert into public.discards (agent_id, buyer_id, property_id, reason, created_at)
   values (p_agent, v_buyer, (select id from _prop where clave = ${q(d.property)}), ${q(d.reason)}, v_contacto);`);

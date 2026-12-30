@@ -68,7 +68,7 @@ import {
   EditarZona,
 } from "./editores";
 
-type ListaChips = "must_haves" | "nice_to_haves" | "deal_breakers";
+type ListaChips = "must_haves" | "should_haves" | "nice_to_haves" | "deal_breakers";
 type Editor =
   | "tipo"
   | "zona"
@@ -94,6 +94,11 @@ const LISTAS: Record<
   { titulo: string; agregar: string; vacio: string }
 > = {
   must_haves: {
+    titulo: "Imprescindible",
+    agregar: "Agregar algo imprescindible",
+    vacio: "Nada que descarte una propiedad por no tenerlo.",
+  },
+  should_haves: {
     titulo: "Le importa",
     agregar: "Agregar algo que le importa",
     vacio: "Todavía no sabemos qué le importa.",
@@ -258,6 +263,7 @@ export function FichaCliente({ params }: { params: Promise<{ id: string }> }) {
               f.operation === "rent" ? OPERACION.rent : null,
               f.property_type ? TIPO_PROPIEDAD[f.property_type] : null,
               ambientesTexto(f),
+              dormitoriosTexto(f),
             ]
               .filter(Boolean)
               .join(" · ") || <SinDato />}
@@ -314,7 +320,7 @@ export function FichaCliente({ params }: { params: Promise<{ id: string }> }) {
           </Fila>
         </Card>
 
-        {/* Le importa · Le gustaría · No quiere */}
+        {/* Imprescindible · Le importa · Le gustaría · No quiere */}
         {(Object.keys(LISTAS) as ListaChips[]).map((lista) => (
           <TarjetaChips
             key={lista}
@@ -476,7 +482,7 @@ export function FichaCliente({ params }: { params: Promise<{ id: string }> }) {
         ) : null}
         {typeof editor === "object" && editor ? (
           <AgregarCaracteristica
-            actuales={[...f.must_haves, ...f.nice_to_haves, ...f.deal_breakers]}
+            actuales={[...f.must_haves, ...f.should_haves, ...f.nice_to_haves, ...f.deal_breakers]}
             onAgregar={(clave) =>
               guardarFicha({
                 [editor.agregarA]: [...f[editor.agregarA], clave],
@@ -510,9 +516,18 @@ function SinDato() {
 
 function ambientesTexto(f: BuyerCriteria): string | null {
   const { rooms_min: a, rooms_max: b } = f;
-  if (a && b && a !== b) return `${a} a ${b} ambientes`;
+  const ideal = f.rooms_ideal ? `ideal ${f.rooms_ideal}` : null;
   const n = a ?? b;
-  return n ? `${n} ${n === 1 ? "ambiente" : "ambientes"}` : null;
+  if (!n) return ideal ? `${ideal} ambientes` : null;
+  const texto = a && b && a !== b ? `${a} a ${b} ambientes` : `${n} ${n === 1 ? "ambiente" : "ambientes"}`;
+  return ideal ? `${texto} (${ideal})` : texto;
+}
+
+/** "mínimo 2 dormitorios (ideal 3)" */
+function dormitoriosTexto(f: BuyerCriteria): string | null {
+  const { bedrooms: min, bedrooms_ideal: ideal } = f;
+  if (!min) return ideal ? `ideal ${ideal} dormitorios` : null;
+  return `mínimo ${min} ${min === 1 ? "dormitorio" : "dormitorios"}${ideal ? ` (ideal ${ideal})` : ""}`;
 }
 
 /** La frase resumen en Fraunces, con la zona como única palabra en acento. */
@@ -618,7 +633,7 @@ function TarjetaChips({
   const { titulo, vacio } = LISTAS[lista];
   const negativo = lista === "deal_breakers";
   const variante =
-    lista === "must_haves" ? "exito" : negativo ? "error" : "busca";
+    lista === "must_haves" || lista === "should_haves" ? "exito" : negativo ? "error" : "busca";
   const Icono = negativo ? X : Check;
 
   return (

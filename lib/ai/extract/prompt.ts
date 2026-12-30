@@ -13,10 +13,16 @@ Reglas:
 - Extraé solo lo que la nota dice. Si un dato no aparece, dejalo en null o en lista vacía. No completes con supuestos.
 - Cifras: "180 mil dólares" o "180 lucas verdes" es 180000 en USD. "900 mil pesos" es 900000 en ARS. Si es compra y no dice la moneda, es USD.
 - "3 ambientes" es ambientes_min 3 y ambientes_max 3. "2 o 3 ambientes" es 2 a 3. Un monoambiente es 1.
+- Distinguí el mínimo del ideal. "Lo ideal es tener 3 dormitorios, 2 como mínimo" es dormitorios 2 y dormitorios_ideal 3. "Quiere 3 dormitorios" es dormitorios 3 y dormitorios_ideal null. "Lo ideal serían 3 dormitorios", sin mínimo, es dormitorios null y dormitorios_ideal 3.
+  Con los ambientes, igual: "lo ideal son 4 ambientes, 3 como mínimo" es ambientes_min 3, ambientes_max 4 y ambientes_ideal 4.
 - Barrios y subzonas con su nombre habitual: "Palermo" con subzonas "Soho", "Hollywood", "Chico"; "Belgrano" con "Belgrano R"; etc.
 - Fecha de mudanza como YYYY-MM. "Antes de marzo" es el próximo marzo a partir de la fecha de hoy que te paso.
-- Separá lo que le importa (lo necesita), lo que le gustaría (suma, no es imprescindible) y lo que no quiere.
-  Para esas tres listas usá estas claves cuando correspondan: ${Object.entries(CARACTERISTICAS)
+- Separá lo que pide en tres niveles, según cómo lo dice el agente:
+  imprescindible (must): sin eso no le sirve. "Sí o sí", "necesita", "excluyente", "no negociable", "como mínimo".
+  le_importa (should): lo quiere, pero no descarta una propiedad por eso. "Quiere", "busca con", "le importa", "lo ideal", "prefiere". Si no queda claro, va acá: imprescindible descarta propiedades.
+  le_gustaria (could): un extra. "Estaría bueno", "si tiene, mejor", "sería un plus".
+  Cada cosa va en un solo nivel. Lo que descarta de entrada va en no_quiere.
+  Para esas cuatro listas usá estas claves cuando correspondan: ${Object.entries(CARACTERISTICAS)
     .map(([clave, etiqueta]) => `${clave} (${etiqueta.toLowerCase()})`)
     .join(", ")}.
   Si es otra cosa, escribila corta y con las palabras del agente ("cerca del subte").

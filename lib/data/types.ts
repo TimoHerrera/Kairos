@@ -66,9 +66,15 @@ export type BuyerCriteria = {
   agent_id: Id;
   operation: Operation;
   property_type: PropertyType | null;
+  /** Rango que acepta: afuera, no sirve. */
   rooms_min: number | null;
   rooms_max: number | null;
+  /** Lo que preferiría dentro del rango: menos no descarta, baja el puntaje. */
+  rooms_ideal: number | null;
+  /** El mínimo: con menos, no sirve. */
   bedrooms: number | null;
+  /** Lo que preferiría: menos no descarta, baja el puntaje. */
+  bedrooms_ideal: number | null;
   neighborhood: string | null;
   subzones: string[];
   currency: Currency;
@@ -77,8 +83,12 @@ export type BuyerCriteria = {
   financing: Financing;
   /** Fecha límite de mudanza (YYYY-MM-DD). */
   move_by: string | null;
-  /** Claves de lib/domain/features cuando se conocen; si no, texto libre. */
+  /**
+   * Los tres niveles de lo que pide. Claves de CARACTERISTICAS cuando se conocen; si no, texto libre.
+   * must (imprescindible): sin eso, no sirve. should (le importa): pesa. could (le gustaría): suma un poco.
+   */
   must_haves: string[];
+  should_haves: string[];
   nice_to_haves: string[];
   deal_breakers: string[];
   source_note_id: Id | null;

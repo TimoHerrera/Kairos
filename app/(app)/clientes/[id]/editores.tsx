@@ -100,17 +100,37 @@ export function EditarTipo({ ficha, guardar, onCerrar }: { ficha: BuyerCriteria;
   const [tipo, setTipo] = useState<PropertyType | "">(ficha.property_type ?? "");
   const [min, setMin] = useState(ficha.rooms_min?.toString() ?? "");
   const [max, setMax] = useState(ficha.rooms_max?.toString() ?? "");
+  const [ideal, setIdeal] = useState(ficha.rooms_ideal?.toString() ?? "");
+  const [dormMin, setDormMin] = useState(ficha.bedrooms?.toString() ?? "");
+  const [dormIdeal, setDormIdeal] = useState(ficha.bedrooms_ideal?.toString() ?? "");
   const g = useGuardar(onCerrar);
 
   function enviar() {
     const a = leerNumero(min);
     const b = leerNumero(max);
-    if ([a, b].some((n) => n !== null && (!Number.isInteger(n) || n < 1 || n > 20))) {
-      return g.setError("Los ambientes van en números enteros, por ejemplo 3.");
+    const i = leerNumero(ideal);
+    const d = leerNumero(dormMin);
+    const di = leerNumero(dormIdeal);
+    if ([a, b, i, d, di].some((n) => n !== null && (!Number.isInteger(n) || n < 1 || n > 20))) {
+      return g.setError("Ambientes y dormitorios van en números enteros, por ejemplo 3.");
     }
     if (a !== null && b !== null && a > b) return g.setError("El mínimo de ambientes no puede ser mayor que el máximo.");
+    const desde = a ?? b;
+    const hasta = b ?? a;
+    if (i !== null && ((desde !== null && i < desde) || (hasta !== null && i > hasta))) {
+      return g.setError("Los ambientes ideales tienen que estar entre el mínimo y el máximo.");
+    }
+    if (d !== null && di !== null && di < d) return g.setError("Los dormitorios ideales no pueden ser menos que el mínimo.");
     g.correr(() =>
-      guardar({ operation: operacion, property_type: tipo || null, rooms_min: a ?? b, rooms_max: b ?? a }),
+      guardar({
+        operation: operacion,
+        property_type: tipo || null,
+        rooms_min: desde,
+        rooms_max: hasta,
+        rooms_ideal: i,
+        bedrooms: d,
+        bedrooms_ideal: di === d ? null : di,
+      }),
     );
   }
 
@@ -128,10 +148,16 @@ export function EditarTipo({ ficha, guardar, onCerrar }: { ficha: BuyerCriteria;
         onChange={(e) => setTipo(e.target.value as PropertyType | "")}
         opciones={[{ valor: "", texto: "Sin definir" }, ...opciones(TIPO_PROPIEDAD)]}
       />
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-3 items-end gap-3">
         <Campo etiqueta="Ambientes, desde" inputMode="numeric" value={min} onChange={(e) => setMin(e.target.value)} />
         <Campo etiqueta="Hasta" inputMode="numeric" value={max} onChange={(e) => setMax(e.target.value)} />
+        <Campo etiqueta="Ideal" inputMode="numeric" value={ideal} onChange={(e) => setIdeal(e.target.value)} />
       </div>
+      <div className="grid grid-cols-2 items-end gap-3">
+        <Campo etiqueta="Dormitorios, mínimo" inputMode="numeric" value={dormMin} onChange={(e) => setDormMin(e.target.value)} />
+        <Campo etiqueta="Dormitorios, ideal" inputMode="numeric" value={dormIdeal} onChange={(e) => setDormIdeal(e.target.value)} />
+      </div>
+      <p className="text-pie text-texto-suave">Con menos del mínimo no te avisamos. Con menos del ideal sí, con menos puntaje.</p>
     </Formulario>
   );
 }
@@ -276,7 +302,7 @@ export function EditarMudanza({ ficha, guardar, onCerrar }: { ficha: BuyerCriter
   );
 }
 
-// --- Chips: le importa, le gustaría, no quiere ---------------------------------
+// --- Chips: imprescindible, le importa, le gustaría, no quiere ---------------------------------
 
 export function AgregarCaracteristica({
   actuales,

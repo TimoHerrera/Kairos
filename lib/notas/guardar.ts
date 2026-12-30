@@ -29,7 +29,10 @@ export function fichaParaIA(f: BuyerCriteria | null): PedidoExtraccion["fichaAct
     zona: zona ? [zona, ...f.subzones.filter((s) => s !== zona)].join(", ") : null,
     presupuesto: f.budget_max ? formatMonto(f.budget_max, f.currency) : null,
     financiacion: f.financing === "undefined" ? null : FINANCIACION[f.financing],
-    le_importa: f.must_haves.map(etiquetaCaracteristica),
+    dormitorios: [f.bedrooms ? `mínimo ${f.bedrooms}` : null, f.bedrooms_ideal ? `ideal ${f.bedrooms_ideal}` : null].filter(Boolean).join(", ") || null,
+    imprescindible: f.must_haves.map(etiquetaCaracteristica),
+    le_importa: f.should_haves.map(etiquetaCaracteristica),
+    le_gustaria: f.nice_to_haves.map(etiquetaCaracteristica),
     no_quiere: f.deal_breakers.map(etiquetaCaracteristica),
   };
 }
