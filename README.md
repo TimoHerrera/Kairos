@@ -92,7 +92,7 @@ El motor de coincidencias está en [lib/match](lib/match/motor.ts): funciones pu
 
 1. **Filtros duros** que excluyen: operación o tipo distintos, precio arriba del tope más la tolerancia, otro barrio (salvo limítrofes, con penalización), ambientes fuera de rango, menos dormitorios que el mínimo, algo imprescindible que no tiene, cualquier cosa que no quiere (planta baja, avenida…) y lo que ya descartó.
 2. **Puntaje 0–100** ponderado: zona 25, precio 20 (más cuanto más debajo del tope), ambientes 15, lo que le importa 20, financiación 10 (apto crédito si usa crédito), lo que le gustaría 5. Se normaliza sobre lo que el cliente pidió: lo que no pidió no resta. Lo que falta confirmar vale 0,6: lo que el aviso no dice es "no sé", nunca un "no". Baja 10 puntos por cada ambiente o dormitorio que falta para el ideal, y 6 por cada dato imprescindible que el aviso no dice.
-   Lo que pide tiene tres niveles: **imprescindible** (must: "sí o sí", "necesita", "como mínimo") descarta si no está; **le importa** (should: "quiere", "lo ideal") pesa; **le gustaría** (could: "estaría bueno") suma un poco. "Lo ideal es 3 dormitorios, 2 como mínimo" queda como mínimo 2 e ideal 3.
+   Lo que pide tiene tres niveles: **imprescindible** (must: "sí o sí", "necesita", "como mínimo") descarta si no está; **le importa** (should: "quiere", "lo ideal") pesa; **le gustaría** (could: "estaría bueno") suma un poco. "Lo ideal es 3 dormitorios, 2 como mínimo" queda como mínimo 2 e ideal 3. En la ficha, tocando una característica se cambia de nivel.
 3. **Explicación** en texto natural ("USD 172.000 — USD 8.000 por debajo de su tope") y "Cumple X de las Y cosas que busca".
 4. **Parecido a lo descartado:** misma calle o el mismo problema que dio como motivo baja 15 puntos y lo dice.
 

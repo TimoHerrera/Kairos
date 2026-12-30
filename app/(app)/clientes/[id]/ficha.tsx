@@ -24,7 +24,7 @@ import { Cargando, Pantalla, Vacio } from "@/components/app/pantalla";
 import { Avatar, PuntoLima } from "@/components/ui/avatar";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Chip, ChipBoton, ChipEditable } from "@/components/ui/chip";
+import { Chip, ChipBoton, ChipEditable, ChipOpciones } from "@/components/ui/chip";
 import { Hoja } from "@/components/ui/hoja";
 import type {
   BuyerCriteria,
@@ -53,6 +53,7 @@ import {
   etiquetaCaracteristica,
 } from "@/lib/domain/labels";
 import { cn } from "@/lib/cn";
+import type { Nivel } from "@/lib/domain/prioridades";
 import { zonaPrincipal } from "@/lib/domain/resumen";
 import { formatMonto, formatPorcentaje } from "@/lib/format";
 import { formatTelefono, linkWhatsApp } from "@/lib/format/telefono";
@@ -60,6 +61,7 @@ import { antesDe, haceCuanto } from "@/lib/format/tiempo";
 import {
   AgregarCaracteristica,
   AgregarDescarte,
+  CambiarPrioridad,
   EditarContacto,
   EditarFinanciacion,
   EditarMudanza,
@@ -68,7 +70,6 @@ import {
   EditarZona,
 } from "./editores";
 
-type ListaChips = "must_haves" | "should_haves" | "nice_to_haves" | "deal_breakers";
 type Editor =
   | "tipo"
   | "zona"
@@ -77,9 +78,10 @@ type Editor =
   | "mudanza"
   | "contacto"
   | "descarte"
-  | { agregarA: ListaChips };
+  | { agregarA: Nivel }
+  | { prioridadDe: string };
 
-const TITULOS: Record<Exclude<Editor, { agregarA: ListaChips }>, string> = {
+const TITULOS: Record<Extract<Editor, string>, string> = {
   tipo: "Qué tipo de propiedad busca",
   zona: "Dónde busca",
   presupuesto: "Hasta cuánto puede pagar",
@@ -90,7 +92,7 @@ const TITULOS: Record<Exclude<Editor, { agregarA: ListaChips }>, string> = {
 };
 
 const LISTAS: Record<
-  ListaChips,
+  Nivel,
   { titulo: string; agregar: string; vacio: string }
 > = {
   must_haves: {
@@ -135,7 +137,7 @@ export function FichaCliente({ params }: { params: Promise<{ id: string }> }) {
   const quitarDescarte = useRemoveDiscard(id);
 
   const [editor, setEditor] = useState<Editor | null>(null);
-  const [editandoLista, setEditandoLista] = useState<ListaChips | null>(null);
+  const [editandoLista, setEditandoLista] = useState<Nivel | null>(null);
   const cerrar = () => setEditor(null);
 
   if (cliente.isPending || ficha.isPending) {
@@ -169,7 +171,7 @@ export function FichaCliente({ params }: { params: Promise<{ id: string }> }) {
     cambios: Partial<Omit<BuyerCriteria, "buyer_id" | "agent_id">>,
   ) => actualizarFicha.mutateAsync(cambios);
 
-  function quitarDeLista(lista: ListaChips, clave: string) {
+  function quitarDeLista(lista: Nivel, clave: string) {
     void actualizarFicha.mutateAsync({
       [lista]: f![lista].filter((x) => x !== clave),
     });
@@ -177,11 +179,13 @@ export function FichaCliente({ params }: { params: Promise<{ id: string }> }) {
 
   const ultimaNota = notas.data?.[0];
   const tituloHoja =
-    typeof editor === "object" && editor
-      ? LISTAS[editor.agregarA].agregar
-      : editor
+    editor === null
+      ? ""
+      : typeof editor === "string"
         ? TITULOS[editor]
-        : "";
+        : "agregarA" in editor
+          ? LISTAS[editor.agregarA].agregar
+          : `${etiquetaCaracteristica(editor.prioridadDe)}: ¿cuánto le importa?`;
 
   return (
     <Pantalla
@@ -321,7 +325,7 @@ export function FichaCliente({ params }: { params: Promise<{ id: string }> }) {
         </Card>
 
         {/* Imprescindible · Le importa · Le gustaría · No quiere */}
-        {(Object.keys(LISTAS) as ListaChips[]).map((lista) => (
+        {(Object.keys(LISTAS) as Nivel[]).map((lista) => (
           <TarjetaChips
             key={lista}
             lista={lista}
@@ -332,6 +336,7 @@ export function FichaCliente({ params }: { params: Promise<{ id: string }> }) {
             }
             onQuitar={(clave) => quitarDeLista(lista, clave)}
             onAgregar={() => setEditor({ agregarA: lista })}
+            onCambiarPrioridad={(clave) => setEditor({ prioridadDe: clave })}
           />
         ))}
 
@@ -480,7 +485,10 @@ export function FichaCliente({ params }: { params: Promise<{ id: string }> }) {
             onCerrar={cerrar}
           />
         ) : null}
-        {typeof editor === "object" && editor ? (
+        {typeof editor === "object" && editor && "prioridadDe" in editor ? (
+          <CambiarPrioridad ficha={f} clave={editor.prioridadDe} guardar={guardarFicha} onCerrar={cerrar} />
+        ) : null}
+        {typeof editor === "object" && editor && "agregarA" in editor ? (
           <AgregarCaracteristica
             actuales={[...f.must_haves, ...f.should_haves, ...f.nice_to_haves, ...f.deal_breakers]}
             onAgregar={(clave) =>
@@ -622,13 +630,15 @@ function TarjetaChips({
   onEditar,
   onQuitar,
   onAgregar,
+  onCambiarPrioridad,
 }: {
-  lista: ListaChips;
+  lista: Nivel;
   claves: string[];
   editando: boolean;
   onEditar: () => void;
   onQuitar: (clave: string) => void;
   onAgregar: () => void;
+  onCambiarPrioridad: (clave: string) => void;
 }) {
   const { titulo, vacio } = LISTAS[lista];
   const negativo = lista === "deal_breakers";
@@ -637,7 +647,7 @@ function TarjetaChips({
   const Icono = negativo ? X : Check;
 
   return (
-    <Card>
+    <Card role="region" aria-label={titulo}>
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-[17px] leading-[22px] font-semibold text-tinta">
           {titulo}
@@ -666,13 +676,15 @@ function TarjetaChips({
               {etiquetaCaracteristica(clave)}
             </ChipEditable>
           ) : (
-            <Chip
+            <ChipOpciones
               key={clave}
               variante={variante}
-              icono={<Icono size={14} strokeWidth={2.25} aria-hidden="true" />}
+              icono={<Icono size={14} strokeWidth={2.25} aria-hidden="true" className="shrink-0" />}
+              accion="cambiar cuánto le importa"
+              onClick={() => onCambiarPrioridad(clave)}
             >
               {etiquetaCaracteristica(clave)}
-            </Chip>
+            </ChipOpciones>
           ),
         )}
         {editando ? (
